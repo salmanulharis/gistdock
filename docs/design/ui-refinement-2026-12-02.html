@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- GistDock UI/UX review, 2 December 2026. Mockup content is invented; no real gist data. -->
+<!-- GistDock UI/UX design B (approved direction), 2 December 2026. Mockup content is invented; no real gist data. -->
 <title>GistDock UI Refinement</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -194,6 +194,17 @@ ol.plan{margin:0;padding-left:20px}ol.plan li{margin:0 0 9px}
 .v0 .fbar .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 .v0 .fbar>span{white-space:nowrap}
 .vb .bt.ql,.vc .bt.ql{background:none}
+.vx .rw.foc{box-shadow:inset 0 0 0 2px var(--ac)}
+.vb .rw.foc .cp,.vc .rw.foc .cp{display:grid;visibility:visible;background:var(--chip);color:var(--tx)}
+.vb .rw.foc .mt,.vc .rw.foc .mt{display:none}
+.vx .dv{overflow:hidden}
+.vx .dbar{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:22px;border-bottom:1px solid var(--ln)}
+.vx .bt.back{background:var(--chip);border-color:transparent;font-weight:600;height:32px}
+.vx .dtl{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.vx .dbar .sg span{font-size:13px;padding:3px 10px}
+.vx .dbar .sg i{font-style:normal;color:var(--t3);margin-left:4px}
+.vx .dvb{padding:0;font-size:15px;line-height:23px}
+.vx .kept{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--t3);margin-top:22px;padding-top:14px;border-top:1px solid var(--ln)}
 .vx .sf{height:40px;display:flex;align-items:center;gap:8px;padding:0 12px 0 20px;color:var(--mu);font-size:13px;flex:none;border-top:1px solid var(--ln)}
 .vb .sf,.vc .sf{border-top:0}
 .vx h1.ti{font-size:24px;line-height:32px;font-weight:600;margin:0 0 6px;letter-spacing:-.005em}
@@ -227,12 +238,12 @@ ol.plan{margin:0;padding-left:20px}ol.plan li{margin:0 0 9px}
 
 <section class="band top"><div class="in">
 <h1>GistDock UI refinement</h1>
-<p>Keep the sidebar, the tabs and the reader exactly where they are. The congestion comes from type, spacing and noise, not from the structure. <b>Recommended: design B, Layered</b>. At 1320 × 840 it shows 13 gists instead of 7 without cutting titles, keeps reading lines near 90 characters instead of 125, and docks Comments beside the text at every common width. The sidebar never moves.</p>
+<p>Keep the sidebar, the tabs and the reader exactly where they are. The congestion comes from type, spacing and noise, not from the structure. <b>Final design for approval: B, Layered</b>, with C as the Compact option. At 1320 × 840 the sidebar shows 13 gists instead of 7 without cutting titles, and reading lines drop from about 125 characters to 75–90. Comments sit beside the text when the reader keeps 640 px; in narrower windows they temporarily take the reader's place, with Back to reader. The sidebar never moves.</p>
 </div></section>
 
 <section class="band" style="padding-bottom:12px"><div class="in">
 <div class="ctl" role="group" aria-label="Mockup options">
- <div class="grp"><span>Design</span><div class="seg" data-k="v"><button data-v="a">A Refined</button><button data-v="b">B Layered</button><button data-v="c">C Compact</button></div></div>
+ <div class="grp"><span>Density</span><div class="seg" data-k="v"><button data-v="b">Comfortable (B)</button><button data-v="c">Compact (C)</button></div></div>
  <div class="grp"><span>Window</span><div class="seg" data-k="w"><button data-v="1920">1920</button><button data-v="1320">1320</button><button data-v="1100">1100</button></div></div>
  <div class="grp"><span>Panel</span><div class="seg" data-k="p"><button data-v="none">None</button><button data-v="comments">Comments</button><button data-v="info">Info</button></div></div>
  <div class="grp"><span>Theme</span><div class="seg" data-k="t"><button data-v="dk">Dark</button><button data-v="lt">Light</button></div></div>
@@ -240,7 +251,7 @@ ol.plan{margin:0;padding-left:20px}ol.plan li{margin:0 0 9px}
  <div class="grp"><span>Zoom</span><div class="seg" data-k="z"><button data-v="fit">Fit</button><button data-v="full">100%</button></div></div>
 </div>
 <div id="frames"></div>
-<p class="small muted">Mockups are drawn at real pixel sizes from the app's current CSS. Titles and text are invented stand-ins with the same length and capitalisation profile as the real 104-gist library, so no gist content is published. The figures above each frame are measured live from the mockup itself.</p>
+<p class="small muted">Mockups are drawn at real pixel sizes from the app's current CSS. Titles and text are invented stand-ins with the same length and capitalisation profile as the real 104-gist library, so no gist content is published. The figures above each frame are measured live from the mockup itself. In the sidebar, "Bug triage prompt" shows the hover state, "Release Notes Template" keyboard focus, and the open gist the selected state; each shows Copy in place of the date.</p>
 </div></section>
 
 <section class="band"><div class="in cols">
@@ -285,9 +296,9 @@ ol.plan{margin:0;padding-left:20px}ol.plan li{margin:0 0 9px}
 <div class="scroll"><table class="stack">
 <thead><tr><th>Practice</th><th>Source</th><th>Applied as</th></tr></thead>
 <tbody>
-<tr><td data-l="Practice">Windows 11 type ramp: body 14/20, caption 12/16, subtitle 20/28, title 28/36, Segoe UI Variable</td><td data-l="Source"><a href="https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography">Typography in Windows</a></td><td data-l="Applied as">Sidebar titles 14/20 medium, meta 12/16, gist title 24/32 semibold, UI stays on Segoe UI Variable</td></tr>
+<tr><td data-l="Practice">Windows 11 type ramp: body 14/20, caption 12/16, subtitle 20/28, title 28/36, Segoe UI Variable</td><td data-l="Source"><a href="https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography">Typography in Windows</a></td><td data-l="Applied as">Sidebar titles 14/20 regular, meta 12/16, gist title 24/32 semibold, UI stays on Segoe UI Variable</td></tr>
 <tr><td data-l="Practice">Layering: a base layer (Mica) with a content layer on top; avoid stacking opaque backgrounds and extra borders</td><td data-l="Source"><a href="https://learn.microsoft.com/en-us/windows/apps/design/style/mica">Mica material</a></td><td data-l="Applied as">Design B: tabs and sidebar sit on the base, the reader is one raised surface with a rounded corner, and most dividing lines go</td></tr>
-<tr><td data-l="Practice">Vertical navigation panes use an opaque background; panes that open over content use a lighter overlay</td><td data-l="Source"><a href="https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic">Acrylic material</a></td><td data-l="Applied as">Sidebar stays a solid pane; Comments floats as a shadowed sheet only when space really runs out</td></tr>
+<tr><td data-l="Practice">Vertical navigation panes use an opaque background; panes that open over content use a lighter overlay</td><td data-l="Source"><a href="https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic">Acrylic material</a></td><td data-l="Applied as">Sidebar stays a solid pane. Details never float over the text: they dock, or take the reader's place with a clear way back</td></tr>
 <tr><td data-l="Practice">Comfortable reading is about 45 to 75 characters a line, with roughly 80 as an upper limit (WCAG 1.4.8)</td><td data-l="Source"><a href="https://baymard.com/blog/line-length-readability">Baymard</a>, <a href="https://journals.uc.edu/index.php/vl/article/view/5765">Nanavati and Bias</a></td><td data-l="Applied as">Reader at 17/28 with a 680 px column (about 90 characters, a fair compromise for prompts full of short list lines). A 600 px Narrow option gives about 80</td></tr>
 <tr><td data-l="Practice">Selected item in a Windows list or nav pane: subtle fill plus a short accent pill, not a strong colour block</td><td data-l="Source">Windows 11 NavigationView, File Explorer, Settings</td><td data-l="Applied as">One highlight per row, fixing the double highlight</td></tr>
 </tbody></table></div>
@@ -295,26 +306,45 @@ ol.plan{margin:0;padding-left:20px}ol.plan li{margin:0 0 9px}
 </div></section>
 
 <section class="band"><div class="in">
-<h2>Three refinements of the same layout</h2>
+<h2>Comments, History and Info: docked when there is room, in place of the reader when there isn't</h2>
+<p>The layout is decided by the space actually available to the reader, not by the window width. The sidebar is never hidden, moved or shrunk because a details panel opens.</p>
 <div class="scroll"><table class="stack">
-<thead><tr><th></th><th>A Refined</th><th>B Layered <span class="rec">recommended</span></th><th>C Compact</th></tr></thead>
+<thead><tr><th>Window</th><th>Sidebar</th><th>Space beside the sidebar</th><th>Comments, History, Info</th><th>Reading line</th></tr></thead>
 <tbody>
-<tr><td data-l="">Idea</td><td data-l="A">Today's look, cleaned up. Lines stay, noise goes</td><td data-l="B">Windows 11 layering: base and one raised reading surface, almost no lines</td><td data-l="C">B's look with one-line rows for fast scanning of 100+ gists</td></tr>
-<tr><td data-l="">Sidebar rows</td><td data-l="A">Two-line titles, date line, faint Copy icon on every row</td><td data-l="B">Titles up to two lines, date at the right; Copy replaces the date on hover and on the open gist</td><td data-l="C">One line, date at the right, Copy on hover</td></tr>
-<tr><td data-l="">Rows visible at 1320 × 840</td><td data-l="A" class="n" data-m="a">8</td><td data-l="B" class="n" data-m="b">13</td><td data-l="C" class="n" data-m="c">17</td></tr>
-<tr><td data-l="">Tabs</td><td data-l="A">Accent line on the active tab</td><td data-l="B">Active tab joins the reading surface, Chrome style</td><td data-l="C">As B</td></tr>
-<tr><td data-l="">Risk</td><td data-l="A">Smallest change, but fewest rows and still line-heavy</td><td data-l="B">Moderate CSS change, no structural change</td><td data-l="C">Long titles truncate, which you said you dislike</td></tr>
+<tr><td data-l="Window" class="n">1920</td><td data-l="Sidebar" class="n">320</td><td data-l="Space" class="n">1600</td><td data-l="Details">Docked, 360 px; reader 1240 px</td><td data-l="Line" class="n">680 px</td></tr>
+<tr><td data-l="Window" class="n">1320</td><td data-l="Sidebar" class="n">320</td><td data-l="Space" class="n">1000</td><td data-l="Details">Docked, 360 px; reader 640 px</td><td data-l="Line" class="n">584 px (about 79 characters)</td></tr>
+<tr><td data-l="Window" class="n">1100</td><td data-l="Sidebar" class="n">320</td><td data-l="Space" class="n">780</td><td data-l="Details">Replaces the reader content, with <b>Back to reader</b></td><td data-l="Line" class="n">680 px when reading</td></tr>
+<tr><td data-l="Window" class="n">1320, sidebar dragged to 420</td><td data-l="Sidebar" class="n">420</td><td data-l="Space" class="n">900</td><td data-l="Details">Replaces the reader content</td><td data-l="Line" class="n">680 px when reading</td></tr>
 </tbody></table></div>
-<p class="small">C works best as the existing <b>Compact</b> density setting on top of B, rather than as the default.</p>
+<div class="cols" style="margin-top:18px">
+<div class="zone">
+<h3 style="margin-top:0">The rule</h3>
+<ul class="f">
+<li><b>Side by side</b> when the space beside the sidebar is at least the panel width plus 640 px, so the reader keeps a comfortable line of about 580 px (roughly 80 characters). With the defaults this means windows from 1320 px.</li>
+<li><b>In place of the reader</b> otherwise. The details take the reader's area, under a bar with <b>Back to reader</b>, the gist title and the Comments, History and Info switch.</li>
+<li>To avoid flicker while you resize the window, the layout switches back to side by side only after 24 px of extra space.</li>
+</ul>
+</div>
+<div class="zone">
+<h3 style="margin-top:0">Returning to the text</h3>
+<ul class="f">
+<li><b>Back to reader</b>, Esc, or the same Comments or History button again.</li>
+<li>The reader stays loaded underneath, hidden rather than unmounted, so the scroll position and any selected text are exactly as you left them.</li>
+<li>Widening the window while details are open moves them to the side without losing their place.</li>
+</ul>
+</div>
+</div>
 </div></section>
 
 <section class="band" style="background:var(--zone)"><div class="in cols">
 <div>
-<h2>Recommended spec, design B</h2>
+<h2>Approved direction: design B spec</h2>
 <div class="scroll"><table>
 <thead><tr><th>Element</th><th>Now</th><th>Proposed</th></tr></thead>
 <tbody>
-<tr><td>Sidebar width</td><td class="n">340 (260–520)</td><td class="n">320 (280–520), double-click edge resets</td></tr>
+<tr><td>Sidebar</td><td>Off by default, 340 (260–520)</td><td>Visible by default, 320 (280–520), double-click edge resets; Ctrl+B hides and shows it</td></tr>
+<tr><td>Density</td><td>Comfortable / Compact</td><td>Comfortable = B (two-line titles); Compact = C (one-line rows)</td></tr>
+<tr><td>Sidebar Copy</td><td>Icon on hover or selection</td><td>On hover, keyboard focus and the open gist; tooltip names Ctrl+Enter</td></tr>
 <tr><td>Sidebar title</td><td class="n">13.5 px / 600</td><td class="n">14/20 px regular</td></tr>
 <tr><td>Row meta</td><td>12 px, same grey as labels</td><td>Date beside the title in 12 px tertiary grey; language shown only when not plain text</td></tr>
 <tr><td>Sidebar chrome</td><td>Library header, segmented control, search, 85 px Collections box</td><td>Filter field with one sort and filter button, text scope tabs, one 40 px Collections row</td></tr>
@@ -322,22 +352,23 @@ ol.plan{margin:0;padding-left:20px}ol.plan li{margin:0 0 9px}
 <tr><td>Gist title</td><td class="n">26/34 bold</td><td class="n">24/32 semibold</td></tr>
 <tr><td>Controls above text</td><td>Meta, title, toolbar, file bar</td><td>Title, meta, one toolbar; Monospace moves into the view menu</td></tr>
 <tr><td>Reading text</td><td class="n">16/28, column 900</td><td class="n">17/28, column 680 centred</td></tr>
+<tr><td>Reading widths</td><td class="n">Narrow 720, Comfortable 900, Full</td><td class="n">Narrow 600, Comfortable 680 (default), Wide 860, Full</td></tr>
+<tr><td>Details panel</td><td>Floats under 1200 px window width</td><td>Docked 360 px if the reader keeps 640 px, otherwise in place of the reader with Back to reader</td></tr>
 <tr><td>Dark surfaces</td><td class="n">#161719 / #1e1f23 + lines</td><td class="n">#141517 base, #1e1f23 reader, #222327 panel</td></tr>
 <tr><td>Dark text</td><td class="n">#e7e8ec, #a3a9b3</td><td class="n">#e8e9ec titles, #d9dbe0 reading, #a9aeb7, #868b95</td></tr>
 </tbody></table></div>
 </div>
 <div>
-<h2>Panels without surprises</h2>
-<p>The sidebar is never moved or hidden by a panel. Comments, History and Info choose their mode from the space actually left for the reader:</p>
-<div class="scroll"><table>
-<thead><tr><th>Window</th><th>Sidebar</th><th>Reader</th><th>Panel</th></tr></thead>
-<tbody>
-<tr><td class="n">1920</td><td class="n">320</td><td class="n">1240</td><td class="n">360 docked</td></tr>
-<tr><td class="n">1320</td><td class="n">320</td><td class="n">640</td><td class="n">360 docked</td></tr>
-<tr><td class="n">1100</td><td class="n">320</td><td class="n">480</td><td class="n">300 docked</td></tr>
-<tr><td class="n">under about 1060</td><td class="n">320</td><td>full</td><td>floating sheet, Esc closes</td></tr>
-</tbody></table></div>
-<p class="small">Rule: dock at the saved width if the reader keeps 440 px or more, otherwise dock at 300, otherwise float. The sidebar stays down to about 900 px wide windows, below which Ctrl+B shows it over the reader as today.</p>
+<h2>Your decisions, recorded</h2>
+<ol class="plan">
+<li><b>Design B</b> is the default look; <b>C</b> is the Compact density option.</li>
+<li>The gist sidebar is visible by default, resizable, about 320 px.</li>
+<li>Sidebar Copy appears on hover, keyboard focus and the selected gist.</li>
+<li>680 px is the comfortable reading default; Narrow, Wide and Full stay adjustable.</li>
+<li>Layout and functionality stay as they are; the work is breathing room, type, spacing and hierarchy.</li>
+<li>Comments, History and Info dock beside the reader only when it keeps 640 px; otherwise they temporarily replace the reader content with Back to reader.</li>
+</ol>
+<p class="small">The sidebar remains visible down to about 900 px windows (320 px sidebar plus a 580 px reader). Below that, Ctrl+B shows it over the reader, as today.</p>
 </div>
 </div></section>
 
@@ -350,20 +381,15 @@ ol.plan{margin:0;padding-left:20px}ol.plan li{margin:0 0 9px}
 <li><b>Sidebar</b> in <code>Explorer.tsx</code>: new header, rows, single highlight, Copy button reuse, Collections row, fix the filter overlap.</li>
 <li><b>Tabs</b> in <code>TabStrip.tsx</code>: 40 px height, wider limits, no badges, clearer active and pinned tabs.</li>
 <li><b>Reader header</b> in <code>GistTab.tsx</code> and <code>GistViewer.tsx</code>: one toolbar, filename into meta, Monospace into the view menu, quieter Copy fill.</li>
-<li><b>Panel rule</b> in <code>GistTab.tsx</code> and <code>App.tsx</code>: dock by available space, keep the sidebar, narrow-window sheet.</li>
-<li><b>Settings and migration</b>: sidebar on by default, width 340 to 320 only if never changed.</li>
+<li><b>Details rule</b> in <code>GistTab.tsx</code>: measure the space beside the sidebar; dock the panel, or show it in place of the reader with Back to reader. The reader stays mounted and hidden, so scroll and selection survive. Esc returns. 24 px hysteresis.</li>
+<li><b>Settings and migration</b>: sidebar visible by default and switched on for you; width 340 to 320 only if never changed; reading width Comfortable becomes 680.</li>
 <li><b>Tests</b>: update browser UI tests, accessibility scans, native tests; screenshots at 1920, 1320 and 1100 in both themes; one build and install at the end.</li>
 </ol>
 </div>
 <div>
-<h2>Decisions for you</h2>
-<ol class="plan">
-<li>Design B as the default, with C as the Compact density option?</li>
-<li>Copy in the sidebar: on hover and on the open gist (B), or faint on every row (A)?</li>
-<li>Reading column: 680 px Comfortable as the default, with 600 px Narrow available?</li>
-<li>Turn the sidebar on by default for new installs, and switch it on for you?</li>
-</ol>
-<p class="small muted">Plain-text content is never reformatted. Copy remains byte-exact in every design.</p>
+<h2>Waiting for your approval</h2>
+<p>This is the final corrected design. Once you approve it, implementation follows the plan on the left, with one build and install at the end.</p>
+<p class="small muted">Plain-text content is never reformatted. Copy remains byte-exact everywhere.</p>
 </div>
 </div></section>
 
@@ -458,9 +484,7 @@ function layout(v,W,p){
  const c=CFG[v];let pw=c.pw,mode='none';
  if(p!=='none'){
   if(v==='0')mode=W<1200?'over':'dock';
-  else if(W-c.sb-pw>=440)mode='dock';
-  else if(W-c.sb-300>=440){pw=300;mode='dock'}
-  else mode='over';
+  else mode=(W-c.sb-pw>=640)?'dock':'replace';
  }
  return{pw,mode};
 }
@@ -502,12 +526,12 @@ function rows(v){
  GROUPS.forEach(([g,list])=>{
   h+=v==='0'?`<div class="gh">${I('down',12)}${g}<b>${COUNT[g]}</b></div>`:`<div class="gh">${g}<b>${COUNT[g]}</b></div>`;
   list.forEach(([t,d,st,l])=>{
-   const sel=t===CUR,hov=t===HOV&&v!=='0';
+   const sel=t===CUR,hov=t===HOV&&v!=='0',foc=t==='Release Notes Template'&&v!=='0';
    const star=st?`<span class="star">${I('star',12,'currentColor')}</span>`:'';
    if(v==='0'){
     h+=`<div class="rw${sel?' sel':''}"><span class="bd" style="margin-top:2px">${l||'TXT'}</span><div style="flex:1"><div class="rt">${esc(t)}</div><div class="rm">${d}${star}</div></div>${sel?`<span class="ib" style="width:22px;height:22px">${I('copy',13)}</span>`:''}</div>`;
    }else if(v==='b'||v==='c'){
-    h+=`<div class="rw${sel?' sel':''}${hov?' hov':''}"><div class="rc rt">${esc(t)}</div><span class="mt">${l?`<span class="lg">${l}</span>`:''}${star}<span>${d}</span></span><span class="cp" title="Copy">${I('copy',14)}</span></div>`;
+    h+=`<div class="rw${sel?' sel':''}${hov?' hov':''}${foc?' foc':''}"><div class="rc rt">${esc(t)}</div><span class="mt">${l?`<span class="lg">${l}</span>`:''}${star}<span>${d}</span></span><span class="cp" title="Copy">${I('copy',14)}</span></div>`;
    }else{
     h+=`<div class="rw${sel?' sel':''}${hov?' hov':''}"><div class="rc"><div class="rt">${esc(t)}</div><div class="rm"><span>${d}</span>${l?`<span class="lg">${l}</span>`:''}${star}</div></div><span class="cp" title="Copy">${I('copy',15)}</span></div>`;
    }
@@ -542,27 +566,34 @@ function panel(v,p,mode){
  return `<div class="pn${over}">${head}<div class="pb">${body}</div></div>`;
 }
 
+function details(p){
+ const sw=`<span class="sg"><span class="${p==='comments'?'on':''}">Comments<i>2</i></span><span>History</span><span class="${p==='info'?'on':''}">Info</span></span>`;
+ const body=p==='comments'?`<div class="addc">${I('plus',14)}Add comment</div>${COMMENTS.map(c=>`<div class="cm"><div class="who"><span class="cav" style="background:${c[3]}"></span>${c[0]}<i>${c[1]}</i></div><p>${esc(c[2])}</p></div>`).join('')}<div class="note">Comments are public on GitHub.</div>`:`<dl class="dl">${INFO.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`;
+ return `<div class="rd dv" style="--rp:16px 40px 28px"><div class="dbar"><span class="bt back">${I('left',15)}Back to reader</span><span class="dtl">${esc(CUR)}</span><span class="sp"></span>${sw}</div><div class="col" style="margin:0 auto"><div class="pb dvb">${body}<div class="kept">${I('history',13)}Your reading position and selection are kept. Esc also returns.</div></div></div></div>`;
+}
+
 function frame(v,W,p,t){
  const c=CFG[v],H=HEIGHT[W],L=layout(v,W,p);
  const rw=W-c.sb-(L.mode==='dock'?L.pw:0);
- return `<div class="mk ${c.cls} ${t}" style="width:${W}px;height:${H}px;--th:${c.th}px;--sbw:${c.sb}px;--pw:${L.pw}px;--col:${c.col}px">${tabs(v,W)}<div class="bdy">${sidebar(v)}<main class="mn">${reader(v,rw)}${p!=='none'?panel(v,p,L.mode):''}</main></div></div>`;
+ const main=L.mode==='replace'?details(p):reader(v,rw)+(p!=='none'?panel(v,p,L.mode):'');
+ return `<div class="mk ${c.cls} ${t}" data-mode="${L.mode}" style="width:${W}px;height:${H}px;--th:${c.th}px;--sbw:${c.sb}px;--pw:${L.pw}px;--col:${c.col}px">${tabs(v,W)}<div class="bdy">${sidebar(v)}<main class="mn">${main}</main></div></div>`;
 }
 
 function measure(el){
  const ls=el.querySelector('.ls');let vis=0;
  ls.querySelectorAll('.rw').forEach(r=>{if(r.offsetTop+r.offsetHeight<=ls.clientHeight)vis++});
- const tx=el.querySelector('.txt');const fs=parseFloat(getComputedStyle(tx).fontSize);
- const cw=tx.clientWidth;const chars=Math.round(cw/(fs*.4375));
+ const tx=el.querySelector('.txt');const fs=tx?parseFloat(getComputedStyle(tx).fontSize):17;
+ const cw=tx?tx.clientWidth:Math.min(680,el.querySelector('.mn').clientWidth-80);const chars=Math.round(cw/(fs*.4375));
  const strip=el.querySelector('.strip');let shown=0,total=0;
  el.querySelectorAll('.tb[data-gt]').forEach(tb=>{const tt=tb.querySelector('.tt');if(!tt)return;const len=tt.textContent.length;total+=len;if(tb.offsetLeft+tb.offsetWidth>strip.clientWidth)return;shown+=Math.min(len,Math.round(len*tt.clientWidth/tt.scrollWidth))});
- const pn=el.querySelector('.pn');const covers=pn&&pn.classList.contains('over');
- return{vis,cw,chars,tabPct:Math.round(100*shown/total),covers};
+ return{vis,cw,chars,tabPct:Math.round(100*shown/total),mode:el.dataset.mode,replaced:!tx};
 }
 
-const S={v:'b',w:'1320',p:'comments',t:'dk',cmp:'both',z:'fit'};
-try{const saved=JSON.parse(localStorage.getItem('gd-ui-review')||'{}');Object.assign(S,saved)}catch(e){}
+const S={v:'b',w:'1100',p:'comments',t:'dk',cmp:'both',z:'fit'};
+try{const saved=JSON.parse(localStorage.getItem('gd-ui-review2')||'{}');Object.assign(S,saved)}catch(e){}
+if(!['b','c'].includes(S.v))S.v='b';
 const host=document.getElementById('frames');
-const names={'0':'Before: GistDock 1.1.0 today',a:'After: A Refined',b:'After: B Layered',c:'After: C Compact'};
+const names={'0':'Before: GistDock 1.1.0 today',b:'After: design B, Comfortable',c:'After: design B, Compact (C)'};
 const ro=new ResizeObserver(()=>fit());
 
 function fit(){
@@ -581,10 +612,10 @@ function render(){
  host.innerHTML=list.map(v=>`<div class="fr" data-v="${v}"><div class="frh"><strong>${names[v]}</strong><span class="stats"></span></div><div class="stage">${frame(v,W,S.p,S.t)}</div></div>`).join('');
  host.querySelectorAll('.fr').forEach(fr=>{
   const m=measure(fr.querySelector('.mk'));
-  fr.querySelector('.stats').innerHTML=`<span>Sidebar rows fully visible <b>${m.vis}</b></span><span>Reading line <b>${m.cw} px</b>, about <b>${m.chars}</b> characters</span><span>Tab title text visible <b>${m.tabPct}%</b></span>${S.p!=='none'?`<span>Panel <b>${m.covers?'covers the text':'docked beside the text'}</b></span>`:''}`;
+  fr.querySelector('.stats').innerHTML=`<span>Sidebar rows fully visible <b>${m.vis}</b></span><span>${m.replaced?'Reading line after Back':'Reading line'} <b>${m.cw} px</b>, about <b>${m.chars}</b> characters</span><span>Tab title text visible <b>${m.tabPct}%</b></span>${S.p!=='none'?`<span>Details <b>${({over:'cover the text',dock:'docked beside the text',replace:'in place of the reader, Back to reader'})[m.mode]}</b></span>`:''}`;
  });
  fit();
- try{localStorage.setItem('gd-ui-review',JSON.stringify(S))}catch(e){}
+ try{localStorage.setItem('gd-ui-review2',JSON.stringify(S))}catch(e){}
 }
 
 document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.k]=b.dataset.v;render()}));
@@ -593,7 +624,6 @@ render();
 
 /* fill the rows-visible cells of the comparison table from live measurement at 1320 × 840 */
 const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-99999px;top:0';document.body.appendChild(tmp);
-['a','b','c'].forEach(v=>{tmp.innerHTML=frame(v,1320,'none','dk');const m=measure(tmp.firstElementChild);const cell=document.querySelector(`[data-m="${v}"]`);if(cell)cell.textContent=m.vis+' (today 7)'});
 tmp.remove();
 }
 </script>
