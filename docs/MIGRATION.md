@@ -1,0 +1,69 @@
+# Upgrading to 1.1 and rolling back
+
+GistDock 1.1 adds Chrome-style tabs, persistent drafts and a new explorer. It upgrades the local database from **schema v1 to v2**.
+
+## What the upgrade changes
+
+| Item | Change |
+|---|---|
+| Database `%APPDATA%\app.gistdock.desktop\gistdock.db` | Two **new tables** are added: `workspace` (open tabs and explorer state, per account) and `drafts` (unsaved edits, per account). **No existing table or column is changed or removed.** `PRAGMA user_version` goes from 1 to 2. |
+| Durability | `synchronous=FULL`. A write that is reported as committed survives a power loss, not just an app crash. |
+| Settings | New keys are added *alongside* the old ones: `explorerWidth` (from `sidebarWidth`), `detailsPanelWidth` (from `detailWidth`), `startup`, `previewTabs`, and others. Old keys are kept. |
+| Credentials | Unchanged (Windows Credential Manager, `GistDock / github:<login>`). |
+| Collections, tags, favorites, activity, cache | Unchanged. |
+
+## Automatic backup before migrating
+
+The first time 1.1 opens a v1 database, it writes a consistent copy **before** changing anything:
+
+```
+%APPDATA%\app.gistdock.desktop\gistdock.db.bak-v1
+```
+
+- The copy is made with SQLite `VACUUM INTO`, which is safe with WAL and doesn't need the database to be idle.
+- The copy is then **verified**: `PRAGMA integrity_check` must pass and `user_version` must equal 1.
+- If the backup can't be written or verified, **the migration does not run** and the app reports the error.
+- The migration runs inside a single transaction. A crash midway leaves the v1 database untouched.
+
+## Rolling back to 1.0.0
+
+The v1.0.0 installers are kept in `baseline/v1.0.0/`, with SHA-256 checksums.
+
+**Option A — keep your 1.1 data (recommended).** Because v2 only adds tables, v1.0.0 opens a v2 database normally. Its migration code skips databases with `user_version >= 1`, and it never reads the new tables.
+1. Quit GistDock from the tray menu.
+2. Run `GistDock_1.0.0_x64-setup.exe` (or the 1.0.0 MSI).
+3. Tabs and drafts are simply ignored by 1.0.0. They come back if you upgrade to 1.1 again.
+
+This was verified with the real 1.0.0 executable; see [TESTING.md](TESTING.md#migration-and-rollback).
+
+**Option B — restore the pre-upgrade database.**
+1. Quit GistDock completely. Check that `gistdock.exe` is no longer running.
+2. In `%APPDATA%\app.gistdock.desktop\`, rename `gistdock.db` to `gistdock.db.v2`, then delete `gistdock.db-wal` and `gistdock.db-shm`.
+3. Copy `gistdock.db.bak-v1` to `gistdock.db`.
+4. Install 1.0.0.
+
+> **Option B discards drafts.** Any unsaved drafts made in 1.1 live only in the v2 database. Save them to GitHub, or copy them out, before restoring.
+
+## Drafts: what is stored and where
+
+- Drafts hold the **text you typed** in the in-tab editor. They are stored in the same local database as the gist cache, under your Windows profile. They are protected by your Windows account permissions but **not encrypted**, the same as cached gist contents.
+- Drafts are scoped to the GitHub account that created them. Signing out keeps them for when that account signs in again.
+- *Settings → Storage → Delete drafts* removes them. *Clear cache* does **not**.
+- Drafts are never included in metadata backups.
+
+## The Library + Reader layout (same 1.1 data, no database change)
+
+This update changes only the user interface. The database schema stays at **v2**; no table or column is added, changed or removed, and GitHub, sign-in and sync are untouched.
+
+| Item | What happens on first start |
+|---|---|
+| Open tabs | A pinned **Library** tab is added first. Your old **Home** and **Browse** tabs become the Library (if one was active, the Library is). Every gist tab, pinned tab and draft tab is kept with its file, view mode and scroll position. |
+| Search tabs | **Kept exactly**, each with its own query, filters, match case / whole word, Titles/Contents, folded groups and scroll position. Several can be open. |
+| Closed-tab history | Closed Home/Browse entries are dropped; closed gist and search tabs stay reopenable. |
+| Settings | New keys are added (`libraryLayout`, `libraryExcerpts`, `showExtensions`, `libraryColumns`, `readingWidth`, `readingFont`, `libraryDocked`, `libraryDockedWidth`, `searchPreview`, `searchPreviewWidth`). **No existing key is changed or removed**; `density` keeps controlling row height. |
+| Explorer state | Section, filters, sort and recent searches are kept. Two keys are added: `libGroup` and `libSearch`. |
+| Drafts, collections, tags, favorites, cache, credentials | Unchanged. |
+
+**Rolling back** to the previous build is safe: it ignores the Library tab and the new settings keys, and opens Home when no other tab is left.
+
+A verified copy of the database was taken before this update (`baseline/pre-library-20261201/`, made with SQLite `VACUUM INTO` while the app was running, `PRAGMA integrity_check` = ok).

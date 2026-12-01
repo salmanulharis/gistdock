@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- GistDock UI/UX review, 2 December 2026. Mockup content is invented; no real gist data. -->
+<title>GistDock UI Refinement</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review read by one product owner
+   IDEA an engineering datasheet for a desktop window: exact measurements, before beside after
+   PICTURE the live mockup viewer, real pixel layouts scaled to fit, current UI stacked over the proposal
+   COLOUR white / near-black ground, cobalt title strip, pale cobalt zones
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT title strip, then controls + stacked frames full width; sections below in two columns at desktop, one on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0e14);--ink:light-dark(#14161c,#e8eaf0);--mut:light-dark(#555b66,#a3a9b5);--line:light-dark(#dfe3ec,#262a36);--zone:light-dark(#eef2ff,#141a2c);--cob:light-dark(#1240e0,#7d9bff);--strip:#1240e0;--good:light-dark(#0b7a3a,#5fd38d);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.top{background:var(--strip);color:#fff;padding-block:22px 20px}
+.top h1{font:600 clamp(30px,4vw,44px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+.top p{margin:0;max-width:880px;font-size:17px;color:#dfe6ff}
+.top b{color:#fff}
+h2{font:600 26px/1.15 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 14px}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:22px 0 8px}
+p{margin:0 0 12px}
+a{color:var(--cob)}
+.muted{color:var(--mut)}
+.small{font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grp>span{font-size:13px;color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
+.seg button{font:500 14px Inter,sans-serif;color:var(--ink);background:none;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;min-height:36px}
+.seg button:hover{background:var(--zone)}
+.seg button[aria-pressed=true]{background:var(--cob);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
+.fr{margin:0 0 18px}
+.frh{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:0 0 8px}
+.frh strong{font:600 16px Inter,sans-serif}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mut)}
+.stats b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.stage{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--zone)}
+.stage.full{overflow:auto}
+.stage>.mk{transform-origin:0 0;position:absolute;left:0;top:0}
+.stage.full>.mk{position:relative}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 48px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.zone{background:var(--zone);border-radius:8px;padding:18px 20px}
+ul.f{margin:0;padding-left:18px}
+ul.f li{margin:0 0 7px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rec{display:inline-block;background:var(--cob);color:var(--bg);font-size:12.5px;font-weight:600;border-radius:4px;padding:1px 7px;margin-left:6px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;border-radius:4px;padding:1px 7px;border:1px solid currentColor}
+.ok{color:var(--good)}.no{color:var(--bad)}
+ol.plan{margin:0;padding-left:20px}ol.plan li{margin:0 0 9px}
+.foot{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px;flex:none}}
+
+/* ------------------------------------------------ mockup window */
+.mk{--f:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;font-family:var(--f);display:flex;flex-direction:column;overflow:hidden;background:var(--base);color:var(--tx);font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased;text-align:left}
+.mk *{box-sizing:border-box}
+.mk svg{flex:none;display:block}
+.mk.v0.dk{--base:#161719;--sb:#161719;--ct:#1e1f23;--pn:#1e1f23;--ln:#2c2e34;--tx:#e7e8ec;--rtx:#e7e8ec;--mu:#a3a9b3;--t3:#a3a9b3;--ac:#60cdff;--acx:#00263f;--sel:#1d3448;--hov:#24262b;--chip:#2a2c31;--atab:#26272c}
+.mk.v0.lt{--base:#f3f3f1;--sb:#f3f3f1;--ct:#fff;--pn:#fff;--ln:#e2e2df;--tx:#1d1f23;--rtx:#1d1f23;--mu:#5b616b;--t3:#5b616b;--ac:#005fb8;--acx:#fff;--sel:#dde9f7;--hov:#e9e9e6;--chip:#e9e9e6;--atab:#fff}
+.mk.vx.dk{--base:#141517;--sb:#141517;--ct:#1e1f23;--pn:#222327;--ln:#2a2c32;--tx:#e8e9ec;--rtx:#d9dbe0;--mu:#a9aeb7;--t3:#868b95;--ac:#60cdff;--acx:#00263f;--sel:rgba(255,255,255,.08);--hov:rgba(255,255,255,.045);--chip:rgba(255,255,255,.065);--atab:#1e1f23}
+.mk.vx.lt{--base:#eef0f3;--sb:#eef0f3;--ct:#fff;--pn:#fafbfc;--ln:#e3e5e9;--tx:#1a1c20;--rtx:#25282d;--mu:#575d66;--t3:#686e77;--ac:#005fb8;--acx:#fff;--sel:rgba(0,0,0,.06);--hov:rgba(0,0,0,.035);--chip:rgba(0,0,0,.05);--atab:#fff}
+.mk.va.dk{--base:#18191c;--sb:#18191c}
+.mk.va.lt{--base:#f5f5f4;--sb:#f5f5f4}
+.mk .bar{height:var(--th);display:flex;align-items:stretch;flex:none;background:var(--base);padding-right:10px}
+.mk .lc{display:flex;align-items:center;gap:2px;padding:0 8px;flex:none}
+.mk .ib{width:28px;height:28px;display:grid;place-items:center;border-radius:5px;color:var(--mu);flex:none}
+.mk .rc2{display:flex;align-items:center;gap:8px;flex:none}
+.mk .strip{flex:1;display:flex;align-items:flex-end;overflow:hidden;position:relative}
+.mk .strip.fade{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+.mk .tb{display:flex;align-items:center;gap:7px;height:calc(var(--th) - 6px);padding:0 10px;font-size:13px;color:var(--mu);flex:none;position:relative;border-radius:8px 8px 0 0}
+.mk .tb .tt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk .tb .x{color:var(--mu);flex:none}
+.mk .tb.prev .tt{font-style:italic}
+.mk .tb.act{color:var(--tx);background:var(--atab)}
+.mk .ovf{display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--mu);padding:0 6px;flex:none;align-self:center}
+.mk .gsr{display:flex;align-items:center;gap:8px;height:30px;border-radius:6px;padding:0 10px;font-size:12.5px;color:var(--t3);border:1px solid var(--ln);width:270px}
+.mk .gsr kbd{margin-left:auto;font:11px var(--f);color:var(--t3)}
+.mk .av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#d08a4a,#6b8fd6);flex:none}
+.mk .bd{font-size:8.5px;font-weight:700;letter-spacing:.02em;background:var(--chip);color:var(--mu);border-radius:3px;padding:0 3px;height:15px;line-height:15px;flex:none}
+.mk .bdy{flex:1;min-height:0;display:flex}
+.mk .sb{width:var(--sbw);flex:none;display:flex;flex-direction:column;background:var(--sb);min-height:0}
+.mk .ls{flex:1;min-height:0;overflow:hidden;position:relative}
+.mk .mn{flex:1;display:flex;position:relative;background:var(--ct);min-height:0}
+.mk .rd{flex:1;overflow:hidden;padding:var(--rp)}
+.mk .col{max-width:var(--col)}
+.mk .txt{white-space:pre-wrap;margin:0;font-family:var(--f);color:var(--rtx);overflow-wrap:anywhere}
+.mk .bt{height:30px;padding:0 11px;border-radius:5px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border:1px solid var(--ln);color:var(--tx);white-space:nowrap;flex:none}
+.mk .bt.pr{background:var(--ac);color:var(--acx);border-color:transparent}
+.mk .bt.ql{border-color:transparent;color:var(--mu);font-weight:500}
+.mk .ico{color:var(--mu);width:30px;height:30px;display:grid;place-items:center;border-radius:5px;flex:none}
+.mk .sp{flex:1}
+.mk .sg{display:inline-flex;background:var(--chip);border-radius:6px;padding:2px;flex:none}
+.mk .sg span{padding:2px 9px;border-radius:4px;font-size:12.5px;color:var(--mu);line-height:20px}
+.mk .sg .on{background:var(--ct);color:var(--tx);font-weight:600}
+.mk .pn{width:var(--pw);flex:none;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column;min-height:0}
+.mk .pn.over{position:absolute;right:0;top:0;bottom:0;z-index:3}
+.mk .star{color:#e3a73a}
+.mk.lt .star{color:#b87308}
+
+/* current UI (v0) */
+.v0 .bar{border-bottom:0}
+.v0 .tb.sepl::before{content:"";position:absolute;left:0;top:30%;height:40%;width:1px;background:var(--ln)}
+.v0 .sb{border-right:1px solid var(--ln)}
+.v0 .sh{padding:10px 12px 6px;display:flex;flex-direction:column;gap:8px}
+.v0 .hd{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;height:24px}
+.v0 .hd span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--tx)}
+.v0 .scp{display:flex;background:var(--chip);border-radius:6px;padding:2px}
+.v0 .scp span{flex:1;text-align:center;font-size:12.5px;color:var(--mu);border-radius:4px;line-height:22px}
+.v0 .scp .on{background:var(--ct);color:var(--tx);font-weight:600}
+.v0 .fld{height:30px;border:1px solid var(--ln);border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:13px;color:var(--mu)}
+.v0 .gh{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mu);padding:10px 14px 6px 10px}
+.v0 .gh b{margin-left:auto;font-weight:500}
+.v0 .rw{margin:0 6px;padding:8px 8px 8px 8px;border-radius:6px;display:flex;gap:10px}
+.v0 .rw.sel{background:var(--sel)}
+.v0 .rt{font-size:13.5px;line-height:19px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;flex:1}
+.v0 .rm{font-size:12px;color:var(--mu);margin-top:3px;display:flex;gap:6px;align-items:center}
+.v0 .sf{border-top:1px solid var(--ln);padding:8px 12px 12px;font-size:12.5px;color:var(--mu);flex:none}
+.v0 .sf .r{display:flex;align-items:center;gap:6px;color:var(--tx);margin-bottom:6px}
+.v0 .meta{font-size:13px;color:var(--mu);display:flex;gap:6px;align-items:center}
+.v0 h1.ti{font-size:26px;line-height:34px;font-weight:700;margin:8px 0 14px}
+.v0 .tbar{display:flex;align-items:center;gap:6px}
+.v0 .fbar{display:flex;align-items:center;gap:12px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:8px 0;margin:16px 0 20px;font-size:12.5px;color:var(--mu)}
+.v0 .fbar .fn{font-family:"Cascadia Mono",Consolas,monospace}
+.v0 .txt{font-size:16px;line-height:28px}
+.v0 .ph{display:flex;align-items:center;gap:16px;padding:10px 14px 0;font-size:13.5px;color:var(--mu);border-bottom:1px solid var(--ln)}
+.v0 .ph span{padding-bottom:8px}
+.v0 .ph .on{color:var(--tx);font-weight:600;border-bottom:2px solid var(--ac)}
+.v0 .pb{padding:10px 14px;font-size:13px;line-height:19px}
+.v0 .addc{border:1px solid var(--ln);border-radius:5px;height:28px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;margin-bottom:14px}
+.v0 .cm{margin-bottom:14px}
+.v0 .cm .who{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:4px}
+.v0 .cm .who i{font-style:normal;font-weight:400;color:var(--mu);font-size:12px}
+.v0 .dl{display:grid;grid-template-columns:110px 1fr;gap:6px 8px;font-size:13px}
+.v0 .dl dt{color:var(--mu)}
+
+/* refined variants (vx = a, b, c) */
+.vx .tb.act{font-weight:500}
+.va .tb.act{box-shadow:inset 0 2px 0 var(--ac);border-radius:4px 4px 0 0}
+.vx .tb.sepl::before{content:"";position:absolute;left:0;top:32%;height:36%;width:1px;background:var(--ln)}
+.vx .tb.pin{padding:0 10px}
+.vx .tb .pg{width:5px;height:5px;border-radius:50%;background:var(--t3);flex:none}
+.va .sb{border-right:1px solid var(--ln)}
+.va .mn{border-top:1px solid var(--ln)}
+.vb .mn,.vc .mn{border-top-left-radius:10px;box-shadow:inset 1px 1px 0 var(--ln)}
+.vx .sh{padding:12px 12px 4px;display:flex;flex-direction:column;gap:10px}
+.vx .fr2{display:flex;gap:6px;align-items:center}
+.vx .fld{flex:1;height:32px;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;color:var(--t3);background:var(--chip)}
+.va .fld{background:var(--ct);border:1px solid var(--ln)}
+.vx .scp{display:flex;gap:2px}
+.vx .scp span{font-size:13px;color:var(--mu);padding:4px 10px;border-radius:6px;line-height:20px}
+.vx .scp .on{background:var(--sel);color:var(--tx);font-weight:500}
+.vx .scp i{font-style:normal;color:var(--t3);margin-left:5px;font-size:12px}
+.va .scp{gap:16px;border-bottom:1px solid var(--ln);padding:0 4px}
+.va .scp span{padding:4px 0 7px;border-radius:0}
+.va .scp .on{background:none;box-shadow:inset 0 -2px 0 var(--ac)}
+.vx .gh{font-size:12px;line-height:16px;font-weight:600;color:var(--t3);padding:14px 22px 6px;display:flex}
+.vx .gh b{margin-left:auto;font-weight:400}
+.vx .rw{margin:1px 8px;padding:8px 8px 8px 14px;border-radius:6px;display:flex;gap:6px;position:relative}
+.vx .rw.sel{background:var(--sel)}
+.vx .rw.hov{background:var(--hov)}
+.vx .rw.sel::before{content:"";position:absolute;left:3px;top:50%;width:3px;height:16px;margin-top:-8px;border-radius:2px;background:var(--ac)}
+.vx .rc{flex:1}
+.vx .rt{font-size:14px;line-height:20px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.vx .rm{font-size:12px;line-height:16px;color:var(--t3);margin-top:3px;display:flex;gap:8px;align-items:center}
+.vx .rm .lg{font-size:11px;font-weight:600;letter-spacing:.02em}
+.vx .cp{width:28px;height:28px;border-radius:5px;display:grid;place-items:center;color:var(--mu);flex:none;margin:-3px -2px 0 0;visibility:hidden}
+.vx .rw.sel .cp,.vx .rw.hov .cp{visibility:visible;background:var(--chip);color:var(--tx)}
+.va .cp{visibility:visible;opacity:.4}
+.va .rw.sel .cp,.va .rw.hov .cp{opacity:1}
+.vb .rw,.vc .rw{padding:6px 8px 6px 14px;gap:10px}
+.vb .rt,.vc .rt{font-weight:400}
+.vb .gh,.vc .gh{padding:12px 22px 4px}
+.vc .rw{align-items:center}
+.vc .rt{-webkit-line-clamp:1;font-size:13.5px}
+.vx .mt{display:flex;gap:6px;align-items:center;font-size:12px;line-height:20px;color:var(--t3);flex:none;white-space:nowrap}
+.vx .mt .lg{font-size:10.5px;font-weight:600;letter-spacing:.02em}
+.vb .cp,.vc .cp{margin:-2px -2px 0 0;width:24px;height:24px;display:none}
+.vb .rw.sel .cp,.vb .rw.hov .cp,.vc .rw.sel .cp,.vc .rw.hov .cp{display:grid}
+.vb .rw.sel .mt,.vb .rw.hov .mt,.vc .rw.sel .mt,.vc .rw.hov .mt{display:none}
+.v0 .fbar .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.v0 .fbar>span{white-space:nowrap}
+.vb .bt.ql,.vc .bt.ql{background:none}
+.vx .sf{height:40px;display:flex;align-items:center;gap:8px;padding:0 12px 0 20px;color:var(--mu);font-size:13px;flex:none;border-top:1px solid var(--ln)}
+.vb .sf,.vc .sf{border-top:0}
+.vx h1.ti{font-size:24px;line-height:32px;font-weight:600;margin:0 0 6px;letter-spacing:-.005em}
+.vx .meta{font-size:12.5px;line-height:18px;color:var(--mu);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.vx .meta span{display:flex;gap:5px;align-items:center}
+.vx .tbar{display:flex;align-items:center;gap:6px;margin:16px 0 26px;flex-wrap:nowrap}
+.vx .bt{height:32px;font-weight:500}
+.vb .bt:not(.pr),.vc .bt:not(.pr){border-color:transparent;background:var(--chip)}
+.vx .bt.pr{font-weight:600}
+.va .fl{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mu);margin:-10px 0 22px;padding-bottom:12px;border-bottom:1px solid var(--ln)}
+.vx .txt{font-size:17px;line-height:28px}
+.vx .pn{background:var(--pn)}
+.vb .pn,.vc .pn{border-left:1px solid var(--ln)}
+.vx .pn.over{top:8px;right:8px;bottom:8px;border-radius:8px;border:1px solid var(--ln);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.vx .ph{display:flex;align-items:center;gap:6px;padding:12px 12px 8px 16px}
+.vx .ph .sg span{font-size:13px;padding:3px 10px}
+.vx .ph .sg i{font-style:normal;color:var(--t3);margin-left:4px}
+.vx .pb{padding:8px 16px 16px;font-size:14px;line-height:21px;overflow:hidden}
+.vx .addc{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:13px;margin:0 0 16px;height:32px;padding:0 10px;border-radius:6px;background:var(--chip);width:max-content}
+.vx .cm{padding:12px 0;border-top:1px solid var(--ln)}
+.vx .cm .who{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:6px}
+.vx .cm .who i{font-style:normal;font-weight:400;color:var(--t3);font-size:12px}
+.vx .cm p{margin:0;color:var(--rtx)}
+.vx .cav{width:24px;height:24px;border-radius:50%;flex:none}
+.vx .note{font-size:12px;color:var(--t3);margin-top:8px}
+.vx .dl{display:grid;grid-template-columns:110px 1fr;gap:10px 8px;font-size:13.5px}
+.vx .dl dt{color:var(--t3)}
+.vx .dl dd{margin:0}
+.mk dl{margin:0}.mk dd{margin:0}
+</style>
+
+<section class="band top"><div class="in">
+<h1>GistDock UI refinement</h1>
+<p>Keep the sidebar, the tabs and the reader exactly where they are. The congestion comes from type, spacing and noise, not from the structure. <b>Recommended: design B, Layered</b>. At 1320 × 840 it shows 13 gists instead of 7 without cutting titles, keeps reading lines near 90 characters instead of 125, and docks Comments beside the text at every common width. The sidebar never moves.</p>
+</div></section>
+
+<section class="band" style="padding-bottom:12px"><div class="in">
+<div class="ctl" role="group" aria-label="Mockup options">
+ <div class="grp"><span>Design</span><div class="seg" data-k="v"><button data-v="a">A Refined</button><button data-v="b">B Layered</button><button data-v="c">C Compact</button></div></div>
+ <div class="grp"><span>Window</span><div class="seg" data-k="w"><button data-v="1920">1920</button><button data-v="1320">1320</button><button data-v="1100">1100</button></div></div>
+ <div class="grp"><span>Panel</span><div class="seg" data-k="p"><button data-v="none">None</button><button data-v="comments">Comments</button><button data-v="info">Info</button></div></div>
+ <div class="grp"><span>Theme</span><div class="seg" data-k="t"><button data-v="dk">Dark</button><button data-v="lt">Light</button></div></div>
+ <div class="grp"><span>Show</span><div class="seg" data-k="cmp"><button data-v="both">Before and after</button><button data-v="after">After only</button></div></div>
+ <div class="grp"><span>Zoom</span><div class="seg" data-k="z"><button data-v="fit">Fit</button><button data-v="full">100%</button></div></div>
+</div>
+<div id="frames"></div>
+<p class="small muted">Mockups are drawn at real pixel sizes from the app's current CSS. Titles and text are invented stand-ins with the same length and capitalisation profile as the real 104-gist library, so no gist content is published. The figures above each frame are measured live from the mockup itself.</p>
+</div></section>
+
+<section class="band"><div class="in cols">
+<div>
+<h2>What makes it feel congested today</h2>
+<p class="small muted">Measured on the installed app (1.1.0, dark mode, sidebar docked), with the real library: 104 own gists, 6 starred, all single-file, median title 37 characters, longest 187.</p>
+<h3>Sidebar</h3>
+<ul class="f">
+<li>A grey <b>TXT</b> badge repeats on all 104 rows and on every tab, adding noise without telling you anything.</li>
+<li>"Library" and "Open Library" repeat the pinned Library tab, and the empty Collections box takes 85 px of help text. Together that is about 125 px of chrome above and below the list.</li>
+<li>Titles are 13.5 px semibold. Your many ALL-CAPS titles become solid blocks that are hard to tell apart.</li>
+<li>Only 7 rows fit at 1320 × 840, and 10 at 1920.</li>
+<li>Selection and keyboard cursor can highlight two rows at once. Filtering with matching lines makes rows overlap. Both are existing bugs.</li>
+</ul>
+<h3>Reader</h3>
+<ul class="f">
+<li>The comfortable column is 900 px. At 16 px that is about 125 characters a line, nearly twice the comfortable range.</li>
+<li>Four rows of controls sit before the first line of text: meta, title, a toolbar with 8 controls, then a monospace file bar with 4 more and two rules. The bright cyan Copy fill is the loudest thing on screen.</li>
+</ul>
+</div>
+<div>
+<h3 style="margin-top:0">Tabs</h3>
+<ul class="f">
+<li>Tabs are capped at about 170 px, so 5 of 9 titles are cut even at 1920 px. At 1100 px most show 4 to 6 letters.</li>
+<li>The active tab differs from the others by one shade, and a pinned tab is only a TXT badge.</li>
+</ul>
+<h3>Comments, History, Info</h3>
+<ul class="f">
+<li>The panel decides by window width (under 1200 px it floats), not by the space actually left. At 1320 px the reading text drops from 886 to 546 px. At 1100 px the panel covers the text and cuts the title in half.</li>
+<li>Below 1000 px the docked sidebar disappears without warning.</li>
+</ul>
+<h3>Overall</h3>
+<ul class="f">
+<li>Regions are separated by 1 px lines everywhere: tab strip, sidebar edge, file bar, panel. Surfaces are nearly identical in dark mode (#161719 and #1e1f23), so the lines do all the work, which reads as IDE-like.</li>
+<li>Secondary text is one shade (#a3a9b3) for everything, so dates, counts and labels compete with titles.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="in">
+<h2>What current desktop practice suggests, and what fits GistDock</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Practice</th><th>Source</th><th>Applied as</th></tr></thead>
+<tbody>
+<tr><td data-l="Practice">Windows 11 type ramp: body 14/20, caption 12/16, subtitle 20/28, title 28/36, Segoe UI Variable</td><td data-l="Source"><a href="https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography">Typography in Windows</a></td><td data-l="Applied as">Sidebar titles 14/20 medium, meta 12/16, gist title 24/32 semibold, UI stays on Segoe UI Variable</td></tr>
+<tr><td data-l="Practice">Layering: a base layer (Mica) with a content layer on top; avoid stacking opaque backgrounds and extra borders</td><td data-l="Source"><a href="https://learn.microsoft.com/en-us/windows/apps/design/style/mica">Mica material</a></td><td data-l="Applied as">Design B: tabs and sidebar sit on the base, the reader is one raised surface with a rounded corner, and most dividing lines go</td></tr>
+<tr><td data-l="Practice">Vertical navigation panes use an opaque background; panes that open over content use a lighter overlay</td><td data-l="Source"><a href="https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic">Acrylic material</a></td><td data-l="Applied as">Sidebar stays a solid pane; Comments floats as a shadowed sheet only when space really runs out</td></tr>
+<tr><td data-l="Practice">Comfortable reading is about 45 to 75 characters a line, with roughly 80 as an upper limit (WCAG 1.4.8)</td><td data-l="Source"><a href="https://baymard.com/blog/line-length-readability">Baymard</a>, <a href="https://journals.uc.edu/index.php/vl/article/view/5765">Nanavati and Bias</a></td><td data-l="Applied as">Reader at 17/28 with a 680 px column (about 90 characters, a fair compromise for prompts full of short list lines). A 600 px Narrow option gives about 80</td></tr>
+<tr><td data-l="Practice">Selected item in a Windows list or nav pane: subtle fill plus a short accent pill, not a strong colour block</td><td data-l="Source">Windows 11 NavigationView, File Explorer, Settings</td><td data-l="Applied as">One highlight per row, fixing the double highlight</td></tr>
+</tbody></table></div>
+<p class="small muted" style="margin-top:10px">Rejected for GistDock: icon-only rails, card grids in the sidebar, chat-style message bubbles in Comments, and automatic heading detection in plain text. Text is always shown exactly as typed.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Three refinements of the same layout</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>A Refined</th><th>B Layered <span class="rec">recommended</span></th><th>C Compact</th></tr></thead>
+<tbody>
+<tr><td data-l="">Idea</td><td data-l="A">Today's look, cleaned up. Lines stay, noise goes</td><td data-l="B">Windows 11 layering: base and one raised reading surface, almost no lines</td><td data-l="C">B's look with one-line rows for fast scanning of 100+ gists</td></tr>
+<tr><td data-l="">Sidebar rows</td><td data-l="A">Two-line titles, date line, faint Copy icon on every row</td><td data-l="B">Titles up to two lines, date at the right; Copy replaces the date on hover and on the open gist</td><td data-l="C">One line, date at the right, Copy on hover</td></tr>
+<tr><td data-l="">Rows visible at 1320 × 840</td><td data-l="A" class="n" data-m="a">8</td><td data-l="B" class="n" data-m="b">13</td><td data-l="C" class="n" data-m="c">17</td></tr>
+<tr><td data-l="">Tabs</td><td data-l="A">Accent line on the active tab</td><td data-l="B">Active tab joins the reading surface, Chrome style</td><td data-l="C">As B</td></tr>
+<tr><td data-l="">Risk</td><td data-l="A">Smallest change, but fewest rows and still line-heavy</td><td data-l="B">Moderate CSS change, no structural change</td><td data-l="C">Long titles truncate, which you said you dislike</td></tr>
+</tbody></table></div>
+<p class="small">C works best as the existing <b>Compact</b> density setting on top of B, rather than as the default.</p>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="in cols">
+<div>
+<h2>Recommended spec, design B</h2>
+<div class="scroll"><table>
+<thead><tr><th>Element</th><th>Now</th><th>Proposed</th></tr></thead>
+<tbody>
+<tr><td>Sidebar width</td><td class="n">340 (260–520)</td><td class="n">320 (280–520), double-click edge resets</td></tr>
+<tr><td>Sidebar title</td><td class="n">13.5 px / 600</td><td class="n">14/20 px regular</td></tr>
+<tr><td>Row meta</td><td>12 px, same grey as labels</td><td>Date beside the title in 12 px tertiary grey; language shown only when not plain text</td></tr>
+<tr><td>Sidebar chrome</td><td>Library header, segmented control, search, 85 px Collections box</td><td>Filter field with one sort and filter button, text scope tabs, one 40 px Collections row</td></tr>
+<tr><td>Tabs</td><td class="n">36 px tall, max 170</td><td class="n">40 px tall, 132–232 wide, no badges; extra tabs scroll instead of shrinking to 4 letters</td></tr>
+<tr><td>Gist title</td><td class="n">26/34 bold</td><td class="n">24/32 semibold</td></tr>
+<tr><td>Controls above text</td><td>Meta, title, toolbar, file bar</td><td>Title, meta, one toolbar; Monospace moves into the view menu</td></tr>
+<tr><td>Reading text</td><td class="n">16/28, column 900</td><td class="n">17/28, column 680 centred</td></tr>
+<tr><td>Dark surfaces</td><td class="n">#161719 / #1e1f23 + lines</td><td class="n">#141517 base, #1e1f23 reader, #222327 panel</td></tr>
+<tr><td>Dark text</td><td class="n">#e7e8ec, #a3a9b3</td><td class="n">#e8e9ec titles, #d9dbe0 reading, #a9aeb7, #868b95</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h2>Panels without surprises</h2>
+<p>The sidebar is never moved or hidden by a panel. Comments, History and Info choose their mode from the space actually left for the reader:</p>
+<div class="scroll"><table>
+<thead><tr><th>Window</th><th>Sidebar</th><th>Reader</th><th>Panel</th></tr></thead>
+<tbody>
+<tr><td class="n">1920</td><td class="n">320</td><td class="n">1240</td><td class="n">360 docked</td></tr>
+<tr><td class="n">1320</td><td class="n">320</td><td class="n">640</td><td class="n">360 docked</td></tr>
+<tr><td class="n">1100</td><td class="n">320</td><td class="n">480</td><td class="n">300 docked</td></tr>
+<tr><td class="n">under about 1060</td><td class="n">320</td><td>full</td><td>floating sheet, Esc closes</td></tr>
+</tbody></table></div>
+<p class="small">Rule: dock at the saved width if the reader keeps 440 px or more, otherwise dock at 300, otherwise float. The sidebar stays down to about 900 px wide windows, below which Ctrl+B shows it over the reader as today.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="in cols">
+<div>
+<h2>Focused implementation plan</h2>
+<p class="small muted">Front end only. No changes to GitHub integration, authentication, the database or sync. Nothing starts until you approve.</p>
+<ol class="plan">
+<li><b>Tokens and type</b> in <code>src/index.css</code>: dark and light surfaces, three text greys, reading size 17/28, reading widths 600 / 680 / 860 / full.</li>
+<li><b>Sidebar</b> in <code>Explorer.tsx</code>: new header, rows, single highlight, Copy button reuse, Collections row, fix the filter overlap.</li>
+<li><b>Tabs</b> in <code>TabStrip.tsx</code>: 40 px height, wider limits, no badges, clearer active and pinned tabs.</li>
+<li><b>Reader header</b> in <code>GistTab.tsx</code> and <code>GistViewer.tsx</code>: one toolbar, filename into meta, Monospace into the view menu, quieter Copy fill.</li>
+<li><b>Panel rule</b> in <code>GistTab.tsx</code> and <code>App.tsx</code>: dock by available space, keep the sidebar, narrow-window sheet.</li>
+<li><b>Settings and migration</b>: sidebar on by default, width 340 to 320 only if never changed.</li>
+<li><b>Tests</b>: update browser UI tests, accessibility scans, native tests; screenshots at 1920, 1320 and 1100 in both themes; one build and install at the end.</li>
+</ol>
+</div>
+<div>
+<h2>Decisions for you</h2>
+<ol class="plan">
+<li>Design B as the default, with C as the Compact density option?</li>
+<li>Copy in the sidebar: on hover and on the open gist (B), or faint on every row (A)?</li>
+<li>Reading column: 680 px Comfortable as the default, with 600 px Narrow available?</li>
+<li>Turn the sidebar on by default for new installs, and switch it on for you?</li>
+</ol>
+<p class="small muted">Plain-text content is never reformatted. Copy remains byte-exact in every design.</p>
+</div>
+</div></section>
+
+<section class="band foot"><div class="in">GistDock design review, 2 December 2026. Research and design only: no application code has been changed.</div></section>
+
+<script>
+{
+const P={
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+sort:'<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
+star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+comment:'<path d="M4 5h16v11H9l-5 4z"/>',
+history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 6 6 6-6 6"/>',left:'<path d="m15 6-6 6 6 6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+lib:'<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5 3.8-1 3 15.5-3.8 1z"/>',
+folder:'<path d="M3 6h6l2 2h10v11H3z"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+type:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'
+};
+const I=(n,s=16,fill)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${fill||'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const CUR='Accessibility Review & Contrast Checking Prompt';
+const HOV='Bug triage prompt';
+const GROUPS=[
+['This week',[['Weekly Review: Close Tasks, Update Notes & Archive','Yesterday'],['TEAM_STYLE_GUIDE_RULES','Nov 29'],['Landing Page Copy Prompt - Draft, Short Version','Nov 27']]],
+['This month',[['NEWSLETTER — COMPLETE EDITORIAL GUIDELINES','Nov 24'],['Bug triage prompt','Nov 23',1],[CUR,'Nov 18'],['CHECKOUT FLOW AUDIT, DEEP REVIEW & IMPROVEMENT PLAN FOR MOBILE USERS','Nov 18'],['API MIGRATION RESEARCH AND IMPLEMENTATION PROMPT','Nov 13'],['BLOG PLUGIN SETTINGS AND CACHE CLEANUP PROMPT','Nov 13'],['NEW ONBOARDING FLOW RESEARCH AND PLANNING PROMPT','Nov 13'],['Release Notes Template','Nov 11'],['Database backup checklist','Nov 9',0,'MD'],['Image Resize Script','Nov 7',0,'JS'],['Meeting Summary Prompt — Short','Nov 5'],['SEO Metadata Generator Prompt','Nov 3',1]]],
+['October',[['Product Description Writer — Long Form, Friendly Tone','Oct 30'],['deploy.sh notes','Oct 28',0,'SH'],['Customer Support Reply Templates','Oct 26'],['PERFORMANCE BUDGET AND CORE WEB VITALS PROMPT','Oct 22'],['Translation Review Prompt (FR → EN)','Oct 20'],['Git Commit Message Guide','Oct 17',1],['Podcast Episode Outline Generator','Oct 14'],['UNIVERSAL CODE REVIEW CHECKLIST','Oct 11'],['Pricing page experiments','Oct 9'],['Theme Colour Tokens','Oct 6',0,'CSS'],['Interview Question Bank','Oct 3']]]
+];
+const COUNT={'This week':3,'This month':12,'October':19};
+const TABS=[
+{k:'lib',t:'Library',pin:1},{k:'g',t:'TEAM_STYLE_GUIDE_RULES',pin:1},{k:'g',t:'Weekly Review: Close Tasks, Update Notes & Archive',prev:1},{k:'g',t:CUR,act:1},{k:'g',t:'Bug triage prompt'},{k:'col',t:'Collections'},{k:'set',t:'Settings'},{k:'g',t:'Release Notes Template'},{k:'g',t:'Image Resize Script',l:'JS'},{k:'g',t:'Database backup checklist',l:'MD'}
+];
+const TEXT=`ROLE
+You are a senior accessibility specialist reviewing a web application. Check every finding against the real interface, the code and measured results. Be specific and practical, and do not guess.
+
+PRODUCT CONTEXT (fill in what you know, delete the rest)
+- Type: [website / web app / desktop app / plugin / browser extension]
+- Stack: [e.g. React, Vue, WordPress, Laravel, native Windows]
+- Users: [who uses it, on which devices, with which assistive technology]
+- Known issues: [low contrast, missing labels, keyboard traps, small targets]
+- Constraints: [brand colours, deadlines, components that cannot change]
+- Goal: [e.g. WCAG 2.2 AA on the main flows, fewer support tickets]
+
+WHAT TO DO
+1. Understand first. Map the main screens, flows and components before judging them.
+2. Measure before changing anything. Use automated checks, keyboard-only passes and a screen reader, and record the results.
+3. Review every area below that applies. Say which ones you skipped and why.
+4. Rank findings by impact on users and by effort.
+5. Fix the highest-impact issues first, or give exact fixes.
+6. Measure again and report before and after results.
+
+REVIEW AREAS
+
+A. Colour and contrast
+- Body text, icons and focus indicators in light and dark themes.
+- States that rely on colour alone, such as errors and selected items.
+
+B. Keyboard and focus
+- Every action reachable without a mouse, in a logical order.
+- A visible focus indicator that is never hidden behind sticky headers.
+
+C. Forms and errors
+- Labels, instructions and error messages linked to their fields.
+- Errors announced to screen readers and easy to correct.
+
+D. Motion and timing
+- Animations that respect reduced-motion settings.
+- No time limits without a way to extend them.`;
+const COMMENTS=[['mara-dev','3 days ago','Added the forms section from last week’s review. It works well as a starting point for new projects.','#7a9cf0'],['j-okafor','Yesterday','Could you add a line about reduced motion and animation settings?','#d99a5b']];
+const INFO=[['Owner','you'],['Visibility','Secret'],['Created','Oct 2, 2026'],['Updated','Nov 18, 2026'],['File','1 · plain text'],['Size','6.2 KB'],['Revisions','3'],['Copied','12 times'],['Collection','None']];
+
+const CFG={
+'0':{th:38,sb:340,pw:340,col:900,cls:'v0'},
+a:{th:40,sb:320,pw:360,col:680,cls:'vx va'},
+b:{th:40,sb:320,pw:360,col:680,cls:'vx vb'},
+c:{th:40,sb:300,pw:360,col:680,cls:'vx vc'}
+};
+const HEIGHT={1920:1000,1320:840,1100:760};
+
+function layout(v,W,p){
+ const c=CFG[v];let pw=c.pw,mode='none';
+ if(p!=='none'){
+  if(v==='0')mode=W<1200?'over':'dock';
+  else if(W-c.sb-pw>=440)mode='dock';
+  else if(W-c.sb-300>=440){pw=300;mode='dock'}
+  else mode='over';
+ }
+ return{pw,mode};
+}
+
+function tabs(v,W){
+ const c=CFG[v],before=v==='0';
+ const right=W>=1600?(before?330:320):(before?70:72);
+ const avail=W-104-right-(before?70:76);
+ const n=TABS.length;
+ let html='',x=0,prevAct=false;
+ const fixedW=t=>t.k==='lib'?(before?88:44):t.pin?(before?40:150):0;
+ const fixedSum=TABS.reduce((s,t)=>s+fixedW(t),0);
+ const flex=n-TABS.filter(t=>fixedW(t)).length;
+ const per=Math.round(before?Math.min(170,Math.max(58,(avail-fixedSum)/flex)):Math.min(232,Math.max(132,(avail-fixedSum)/flex)));
+ const overflow=fixedSum+per*flex>avail;
+ TABS.forEach((t,i)=>{
+  const w=fixedW(t)||per;
+  const sep=i>0&&!t.act&&!prevAct;
+  prevAct=!!t.act;
+  let ic;
+  if(t.k==='lib')ic=I('lib',15);
+  else if(t.k==='col')ic=I('folder',14);
+  else if(t.k==='set')ic=I('gear',14);
+  else ic=before?`<span class="bd">${t.l||'TXT'}</span>`:I('doc',14);
+  let label=`<span class="tt">${esc(t.t)}</span>`;
+  if(before&&t.pin&&t.k==='g')label='';
+  if(!before&&t.k==='lib')label='';
+  const pinDot=!before&&t.pin&&t.k==='g'?'<span class="pg" title="Pinned"></span>':'';
+  const close=t.act?`<span class="x">${I('x',13)}</span>`:'';
+  html+=`<div class="tb${t.act?' act':''}${t.prev?' prev':''}${sep?' sepl':''}${t.pin?' pin':''}" style="width:${w}px"${t.k==='g'?' data-gt="1"':''}>${ic}${label}${pinDot}${close}</div>`;
+  x+=w;
+ });
+ const search=W>=1600?`<div class="gsr">${I('search',14)}Search or jump to a gist<kbd>Ctrl K</kbd></div>`:`<span class="ib">${I('search',16)}</span>`;
+ return `<div class="bar"><div class="lc"><span class="ib">${I('panel',16)}</span><span class="ib">${I('left',15)}</span><span class="ib">${I('right',15)}</span></div><div class="strip${overflow?' fade':''}">${html}</div><span class="ovf">${n}${I('down',13)}</span><span class="ib" style="align-self:center">${I('plus',15)}</span><div class="rc2" style="margin-left:8px">${search}<span class="av"></span></div></div>`;
+}
+
+function rows(v){
+ let h='';
+ GROUPS.forEach(([g,list])=>{
+  h+=v==='0'?`<div class="gh">${I('down',12)}${g}<b>${COUNT[g]}</b></div>`:`<div class="gh">${g}<b>${COUNT[g]}</b></div>`;
+  list.forEach(([t,d,st,l])=>{
+   const sel=t===CUR,hov=t===HOV&&v!=='0';
+   const star=st?`<span class="star">${I('star',12,'currentColor')}</span>`:'';
+   if(v==='0'){
+    h+=`<div class="rw${sel?' sel':''}"><span class="bd" style="margin-top:2px">${l||'TXT'}</span><div style="flex:1"><div class="rt">${esc(t)}</div><div class="rm">${d}${star}</div></div>${sel?`<span class="ib" style="width:22px;height:22px">${I('copy',13)}</span>`:''}</div>`;
+   }else if(v==='b'||v==='c'){
+    h+=`<div class="rw${sel?' sel':''}${hov?' hov':''}"><div class="rc rt">${esc(t)}</div><span class="mt">${l?`<span class="lg">${l}</span>`:''}${star}<span>${d}</span></span><span class="cp" title="Copy">${I('copy',14)}</span></div>`;
+   }else{
+    h+=`<div class="rw${sel?' sel':''}${hov?' hov':''}"><div class="rc"><div class="rt">${esc(t)}</div><div class="rm"><span>${d}</span>${l?`<span class="lg">${l}</span>`:''}${star}</div></div><span class="cp" title="Copy">${I('copy',15)}</span></div>`;
+   }
+  });
+ });
+ return h;
+}
+
+function sidebar(v){
+ if(v==='0')return `<aside class="sb"><div class="sh"><div class="hd">Library<span>${I('lib',14)}Open Library</span></div><div class="scp"><span class="on">All 104</span><span>Starred 6</span><span>Favorites</span><span>Recent</span></div><div class="fld">${I('filter',14)}Search 104 gists<span class="sp" style="flex:1"></span>${I('filter',14)}${I('sort',14)}</div></div><div class="ls">${rows(v)}</div><div class="sf"><div class="r">${I('down',12)}Collections<span style="flex:1"></span>${I('plus',13)}${I('gear',13)}</div>Group snippets locally — collections never change your gists.</div></aside>`;
+ return `<aside class="sb"><div class="sh"><div class="fr2"><div class="fld">${I('search',15)}Filter 104 gists</div><span class="ib" title="Sort and filter">${I('sliders',16)}</span></div><div class="scp"><span class="on">All<i>104</i></span><span>Starred<i>6</i></span><span>Favorites</span><span>Recent</span></div></div><div class="ls">${rows(v)}</div><div class="sf">${I('folder',15)}Collections<span style="flex:1"></span><span class="ib">${I('plus',15)}</span></div></aside>`;
+}
+
+function reader(v,rw){
+ const pad=v==='0'?'26px 48px':(rw>=700?'32px 40px':'26px 28px');
+ if(v==='0')return `<div class="rd" style="--rp:${pad}"><div class="col"><div class="meta">Text<span>·</span>${I('lock',12)}Secret<span>·</span>Updated 2 weeks ago</div><h1 class="ti">${esc(CUR)}</h1><div class="tbar"><span class="bt pr">${I('copy',14)}Copy</span><span class="bt pr" style="padding:0 6px;margin-left:-5px">${I('down',13)}</span><span class="bt">${I('edit',14)}Edit</span><span class="ico">${I('star',16)}</span><span class="ico">${I('bookmark',15)}</span><span class="sp"></span><span class="bt ql">${I('comment',14)}Comments 2</span><span class="bt ql">${I('history',14)}History</span><span class="ico">${I('more',16)}</span></div><div class="fbar"><span class="fn">Accessibility Review &amp; Contrast Checking Prompt.txt</span><span>6.2 KB</span><span class="sp"></span><span style="display:flex;gap:5px;align-items:center">${I('type',13)}Monospace</span>${I('sliders',14)}<span class="sg"><span class="on">Reading</span><span>Code</span></span></div><pre class="txt">${esc(TEXT)}</pre></div></div>`;
+ const fileLine=v==='a'?`<div class="fl"><span>Accessibility Review &amp; Contrast Checking Prompt.txt</span><span>6.2 KB</span><span class="sp"></span><span class="sg"><span class="on">Reading</span><span>Code</span></span></div>`:'';
+ const seg=v==='a'?'':`<span class="sg" style="margin-right:4px"><span class="on">Reading</span><span>Code</span></span>`;
+ const narrow=rw<620;
+ return `<div class="rd" style="--rp:${pad}"><div class="col" style="margin:0 auto"><h1 class="ti">${esc(CUR)}</h1><div class="meta"><span>${I('lock',12)}Secret</span><span>Updated Nov 18</span><span>6.2 KB</span>${narrow?'':'<span>Copied 12 times</span>'}</div><div class="tbar"><span class="bt pr">${I('copy',15)}Copy</span><span class="bt">${I('edit',14)}Edit</span><span class="ico">${I('star',16)}</span><span class="ico">${I('bookmark',15)}</span><span class="sp"></span>${seg}${narrow?`<span class="ico">${I('comment',15)}</span><span class="ico">${I('history',15)}</span>`:`<span class="bt ql">${I('comment',15)}2</span><span class="bt ql">${I('history',15)}History</span>`}<span class="ico">${I('more',16)}</span></div>${fileLine}<pre class="txt">${esc(TEXT)}</pre></div></div>`;
+}
+
+function panel(v,p,mode){
+ const over=mode==='over'?' over':'';
+ if(v==='0'){
+  const head=`<div class="ph"><span class="${p==='comments'?'on':''}">Comments</span><span>History 1</span><span class="${p==='info'?'on':''}">Info</span><span class="sp" style="flex:1"></span><span style="padding-bottom:8px">${I('x',14)}</span></div>`;
+  const body=p==='comments'?`<div class="addc">${I('plus',13)}Add comment</div>${COMMENTS.map(c=>`<div class="cm"><div class="who">${c[0]}<i>${c[1]}</i></div>${c[2]}</div>`).join('')}`:`<dl class="dl">${INFO.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`;
+  return `<div class="pn${over}">${head}<div class="pb">${body}</div></div>`;
+ }
+ const head=`<div class="ph"><span class="sg"><span class="${p==='comments'?'on':''}">Comments<i>2</i></span><span>History</span><span class="${p==='info'?'on':''}">Info</span></span><span class="sp"></span><span class="ib">${I('x',15)}</span></div>`;
+ const body=p==='comments'?`<div class="addc">${I('plus',14)}Add comment</div>${COMMENTS.map(c=>`<div class="cm"><div class="who"><span class="cav" style="background:${c[3]}"></span>${c[0]}<i>${c[1]}</i></div><p>${esc(c[2])}</p></div>`).join('')}<div class="note">Comments are public on GitHub.</div>`:`<dl class="dl">${INFO.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`;
+ return `<div class="pn${over}">${head}<div class="pb">${body}</div></div>`;
+}
+
+function frame(v,W,p,t){
+ const c=CFG[v],H=HEIGHT[W],L=layout(v,W,p);
+ const rw=W-c.sb-(L.mode==='dock'?L.pw:0);
+ return `<div class="mk ${c.cls} ${t}" style="width:${W}px;height:${H}px;--th:${c.th}px;--sbw:${c.sb}px;--pw:${L.pw}px;--col:${c.col}px">${tabs(v,W)}<div class="bdy">${sidebar(v)}<main class="mn">${reader(v,rw)}${p!=='none'?panel(v,p,L.mode):''}</main></div></div>`;
+}
+
+function measure(el){
+ const ls=el.querySelector('.ls');let vis=0;
+ ls.querySelectorAll('.rw').forEach(r=>{if(r.offsetTop+r.offsetHeight<=ls.clientHeight)vis++});
+ const tx=el.querySelector('.txt');const fs=parseFloat(getComputedStyle(tx).fontSize);
+ const cw=tx.clientWidth;const chars=Math.round(cw/(fs*.4375));
+ const strip=el.querySelector('.strip');let shown=0,total=0;
+ el.querySelectorAll('.tb[data-gt]').forEach(tb=>{const tt=tb.querySelector('.tt');if(!tt)return;const len=tt.textContent.length;total+=len;if(tb.offsetLeft+tb.offsetWidth>strip.clientWidth)return;shown+=Math.min(len,Math.round(len*tt.clientWidth/tt.scrollWidth))});
+ const pn=el.querySelector('.pn');const covers=pn&&pn.classList.contains('over');
+ return{vis,cw,chars,tabPct:Math.round(100*shown/total),covers};
+}
+
+const S={v:'b',w:'1320',p:'comments',t:'dk',cmp:'both',z:'fit'};
+try{const saved=JSON.parse(localStorage.getItem('gd-ui-review')||'{}');Object.assign(S,saved)}catch(e){}
+const host=document.getElementById('frames');
+const names={'0':'Before: GistDock 1.1.0 today',a:'After: A Refined',b:'After: B Layered',c:'After: C Compact'};
+const ro=new ResizeObserver(()=>fit());
+
+function fit(){
+ host.querySelectorAll('.stage').forEach(st=>{
+  const mk=st.firstElementChild;
+  if(S.z==='full'){st.classList.add('full');mk.style.transform='';st.style.height=(parseInt(mk.style.height)+2)+'px';return}
+  st.classList.remove('full');
+  const s=Math.min(1,st.clientWidth/parseInt(mk.style.width));
+  mk.style.transform=`scale(${s})`;st.style.height=Math.ceil(parseInt(mk.style.height)*s)+'px';
+ });
+}
+
+function render(){
+ document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S[g.dataset.k]))));
+ const W=+S.w,list=S.cmp==='both'?['0',S.v]:[S.v];
+ host.innerHTML=list.map(v=>`<div class="fr" data-v="${v}"><div class="frh"><strong>${names[v]}</strong><span class="stats"></span></div><div class="stage">${frame(v,W,S.p,S.t)}</div></div>`).join('');
+ host.querySelectorAll('.fr').forEach(fr=>{
+  const m=measure(fr.querySelector('.mk'));
+  fr.querySelector('.stats').innerHTML=`<span>Sidebar rows fully visible <b>${m.vis}</b></span><span>Reading line <b>${m.cw} px</b>, about <b>${m.chars}</b> characters</span><span>Tab title text visible <b>${m.tabPct}%</b></span>${S.p!=='none'?`<span>Panel <b>${m.covers?'covers the text':'docked beside the text'}</b></span>`:''}`;
+ });
+ fit();
+ try{localStorage.setItem('gd-ui-review',JSON.stringify(S))}catch(e){}
+}
+
+document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.k]=b.dataset.v;render()}));
+ro.observe(host);
+render();
+
+/* fill the rows-visible cells of the comparison table from live measurement at 1320 × 840 */
+const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-99999px;top:0';document.body.appendChild(tmp);
+['a','b','c'].forEach(v=>{tmp.innerHTML=frame(v,1320,'none','dk');const m=measure(tmp.firstElementChild);const cell=document.querySelector(`[data-m="${v}"]`);if(cell)cell.textContent=m.vis+' (today 7)'});
+tmp.remove();
+}
+</script>
+
+</html>
