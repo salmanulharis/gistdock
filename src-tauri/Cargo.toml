@@ -1,0 +1,50 @@
+[package]
+name = "gistdock"
+version = "1.1.0"
+description = "GistDock — a modern GitHub Gist manager for Windows"
+authors = ["GistDock contributors"]
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "gistdock_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Isolated end-to-end test mode. Never enabled for user-facing builds.
+e2e = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "sync", "macros", "process"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls", "gzip", "charset", "http2"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+keyring = { version = "3", features = ["windows-native"] }
+thiserror = "2"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+url = "2"
+base64 = "0.22"
+
+[dev-dependencies]
+mockito = "1"
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

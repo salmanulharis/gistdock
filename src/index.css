@@ -1,0 +1,380 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ---------------------------------------------------------------- tokens */
+
+:root {
+  /* Refined Concept A: neutral window chrome, white content, Windows Blue. */
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #1d1f23;
+  --card: #ffffff;
+  --card-foreground: #1d1f23;
+  --popover: #ffffff;
+  --popover-foreground: #1d1f23;
+  --muted: #efefed;
+  --muted-foreground: #5b616b;
+  --accent: #e9e9e6;
+  --accent-foreground: #1d1f23;
+  --destructive: #c42b1c;
+  --destructive-foreground: #ffffff;
+  --border: #e2e2df;
+  --input: #d3d3cf;
+  --sidebar: #f3f3f1;
+  --sidebar-foreground: #1d1f23;
+  --selection: #dde9f7;
+  --code-bg: #fafaf9;
+  --success: #0f7b0f;
+  --warning: #9d5d00;
+  --star: #b87308;
+
+  /* accent (overridden per data-accent) */
+  --primary: #005fb8;
+  --primary-foreground: #ffffff;
+  --ring: rgb(0 95 184 / 0.55);
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-code: "Cascadia Code", "Cascadia Mono", Consolas, "JetBrains Mono", monospace;
+  --code-size: 13px;
+  /* v1.3 optional reading font (Windows ships Sitka and Georgia). */
+  --font-serif: "Sitka Text", Sitka, Georgia, Cambria, "Times New Roman", serif;
+
+  /* density: explorer rows 32 px (compact 26 px) */
+  --row-h: 2.5rem;
+  --pad: 0.75rem;
+}
+
+.dark {
+  --background: #1e1f23;
+  --foreground: #e7e8ec;
+  --card: #232428;
+  --card-foreground: #e7e8ec;
+  --popover: #26272c;
+  --popover-foreground: #e7e8ec;
+  --muted: #26282d;
+  --muted-foreground: #a3a9b3;
+  --accent: #2a2c31;
+  --accent-foreground: #e7e8ec;
+  --destructive: #ff99a4;
+  --destructive-foreground: #1e1f23;
+  --border: #2c2e34;
+  --input: #3a3c43;
+  --sidebar: #161719;
+  --sidebar-foreground: #e7e8ec;
+  --selection: #1d3448;
+  --code-bg: #1b1c20;
+  --success: #6ccb5f;
+  --warning: #fce100;
+  --star: #e3a73a;
+  --primary: #60cdff;
+  --primary-foreground: #00263f;
+  --ring: rgb(96 205 255 / 0.6);
+}
+
+/* "blue" is Windows Blue (the default). Other accents remain available. */
+[data-accent="blue"] { --primary: #005fb8; --primary-foreground: #ffffff; --ring: rgb(0 95 184 / 0.55); --selection: #dde9f7; }
+[data-accent="indigo"] { --primary: oklch(0.51 0.23 277); --ring: oklch(0.51 0.23 277 / 0.5); --selection: oklch(0.93 0.035 277); }
+[data-accent="violet"] { --primary: oklch(0.54 0.25 293); --ring: oklch(0.54 0.25 293 / 0.5); --selection: oklch(0.93 0.04 293); }
+[data-accent="green"] { --primary: oklch(0.5 0.14 152); --ring: oklch(0.5 0.14 152 / 0.5); --selection: oklch(0.93 0.04 152); }
+[data-accent="teal"] { --primary: oklch(0.5 0.1 190); --ring: oklch(0.5 0.1 190 / 0.5); --selection: oklch(0.93 0.03 190); }
+[data-accent="orange"] { --primary: oklch(0.55 0.17 45); --ring: oklch(0.55 0.17 45 / 0.5); --selection: oklch(0.94 0.04 60); }
+[data-accent="rose"] { --primary: oklch(0.55 0.21 12); --ring: oklch(0.55 0.21 12 / 0.5); --selection: oklch(0.94 0.035 12); }
+[data-accent="slate"] { --primary: oklch(0.37 0.03 260); --ring: oklch(0.37 0.03 260 / 0.5); --selection: oklch(0.93 0.01 260); }
+.dark[data-accent="blue"] { --primary: #60cdff; --primary-foreground: #00263f; --ring: rgb(96 205 255 / 0.6); --selection: #1d3448; }
+.dark[data-accent="indigo"] { --primary: oklch(0.72 0.14 277); --primary-foreground: oklch(0.2 0.06 277); --selection: oklch(0.32 0.07 277); }
+.dark[data-accent="violet"] { --primary: oklch(0.74 0.15 293); --primary-foreground: oklch(0.2 0.07 293); --selection: oklch(0.32 0.08 293); }
+.dark[data-accent="green"] { --primary: oklch(0.78 0.15 152); --primary-foreground: oklch(0.22 0.05 152); --selection: oklch(0.32 0.06 152); }
+.dark[data-accent="teal"] { --primary: oklch(0.78 0.11 190); --primary-foreground: oklch(0.22 0.04 190); --selection: oklch(0.32 0.05 190); }
+.dark[data-accent="orange"] { --primary: oklch(0.78 0.14 55); --primary-foreground: oklch(0.24 0.05 55); --selection: oklch(0.33 0.06 55); }
+.dark[data-accent="rose"] { --primary: oklch(0.75 0.15 12); --primary-foreground: oklch(0.22 0.06 12); --selection: oklch(0.32 0.07 12); }
+.dark[data-accent="slate"] { --primary: oklch(0.8 0.02 260); --primary-foreground: oklch(0.2 0.01 260); --selection: oklch(0.32 0.02 260); }
+
+[data-density="compact"] { --row-h: 2rem; --pad: 0.5rem; }
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-selection: var(--selection);
+  --color-star: var(--star);
+  --color-code: var(--code-bg);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+}
+
+/* ------------------------------------------------------------------ base */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-size: var(--ui-size, 14px);
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    cursor: default;
+  }
+  input,
+  textarea,
+  [contenteditable],
+  .cm-content,
+  .selectable {
+    user-select: text;
+  }
+  button {
+    cursor: default;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
+  }
+}
+
+/* thin, unobtrusive scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
+}
+
+/* ------------------------------------------------------- syntax tokens */
+/* Shared by CodeMirror (classHighlighter) and card previews. Variables let the
+   editor theme differ from the app theme (.editor-light / .editor-dark). */
+
+:root, .editor-light {
+  --tok-keyword: #cf222e; --tok-string: #0a3069; --tok-number: #0550ae; --tok-comment: #6e7781;
+  --tok-function: #8250df; --tok-type: #116329; --tok-property: #0550ae; --tok-meta: #953800;
+  --tok-ins-fg: #116329; --tok-ins-bg: #dafbe1; --tok-del-fg: #82071e; --tok-del-bg: #ffebe9;
+}
+.dark, .editor-dark {
+  --tok-keyword: #ff7b72; --tok-string: #a5d6ff; --tok-number: #79c0ff; --tok-comment: #8b949e;
+  --tok-function: #d2a8ff; --tok-type: #7ee787; --tok-property: #79c0ff; --tok-meta: #ffa657;
+  --tok-ins-fg: #aff5b4; --tok-ins-bg: #033a16; --tok-del-fg: #ffdcd7; --tok-del-bg: #67060c;
+}
+.editor-light { --code-bg: #ffffff; --border: oklch(0.912 0.004 286); --muted: oklch(0.965 0.002 286); color: #1f2328; }
+.editor-dark { --code-bg: #0d1117; --border: oklch(0.29 0.007 286); --muted: oklch(0.24 0.006 286); color: #e6edf3; }
+
+.tok-keyword, .tok-operatorKeyword, .tok-modifier, .tok-controlKeyword, .tok-definitionKeyword, .tok-moduleKeyword, .tok-self { color: var(--tok-keyword); }
+.tok-string, .tok-string2, .tok-character, .tok-attributeValue, .tok-link, .tok-url { color: var(--tok-string); }
+.tok-number, .tok-bool, .tok-atom, .tok-null, .tok-propertyName, .tok-attributeName, .tok-heading { color: var(--tok-number); }
+.tok-comment, .tok-lineComment, .tok-blockComment, .tok-docComment { color: var(--tok-comment); font-style: italic; }
+.tok-variableName.tok-definition, .tok-function, .tok-propertyName.tok-definition { color: var(--tok-function); }
+.tok-typeName, .tok-className, .tok-namespace, .tok-tagName, .tok-regexp, .tok-escape { color: var(--tok-type); }
+.tok-meta, .tok-processingInstruction, .tok-labelName, .tok-macroName { color: var(--tok-meta); }
+.tok-heading { font-weight: 600; }
+.tok-link, .tok-url { text-decoration: underline; }
+.tok-emphasis { font-style: italic; }
+.tok-strong { font-weight: 600; }
+.tok-inserted { color: var(--tok-ins-fg); background: var(--tok-ins-bg); }
+.tok-deleted, .tok-invalid { color: var(--tok-del-fg); background: var(--tok-del-bg); }
+
+/* --------------------------------------------------------- CodeMirror */
+
+.cm-editor {
+  height: 100%;
+  font-size: var(--code-size);
+  background: transparent;
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+.cm-scroller {
+  font-family: var(--font-code) !important;
+  line-height: 1.55;
+}
+.cm-gutters {
+  background: transparent !important;
+  border-right: 1px solid var(--border) !important;
+  color: color-mix(in oklch, var(--muted-foreground) 70%, transparent) !important;
+}
+.cm-activeLineGutter {
+  background: transparent !important;
+  color: var(--foreground) !important;
+}
+.cm-activeLine {
+  background: color-mix(in oklch, var(--muted) 60%, transparent) !important;
+}
+.cm-content {
+  caret-color: var(--foreground);
+}
+.cm-cursor {
+  border-left-color: var(--foreground) !important;
+}
+.cm-selectionBackground,
+.cm-focused .cm-selectionBackground,
+.cm-content ::selection {
+  background: color-mix(in oklch, var(--primary) 30%, transparent) !important;
+}
+.cm-searchMatch {
+  background: color-mix(in oklch, var(--warning) 35%, transparent);
+  outline: 1px solid color-mix(in oklch, var(--warning) 70%, transparent);
+}
+.cm-searchMatch-selected {
+  background: color-mix(in oklch, var(--warning) 65%, transparent);
+}
+.cm-selectionMatch {
+  background: color-mix(in oklch, var(--primary) 14%, transparent);
+}
+.cm-panels {
+  background: var(--popover) !important;
+  color: var(--popover-foreground) !important;
+  border-color: var(--border) !important;
+}
+.cm-panel.cm-search {
+  padding: 6px 10px !important;
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+.cm-panel.cm-search input,
+.cm-panel.cm-search button {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  border-radius: 4px;
+  border: 1px solid var(--input);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 2px 6px;
+}
+.cm-panel.cm-search label {
+  font-size: 12px;
+}
+.cm-foldPlaceholder {
+  background: var(--muted) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--muted-foreground) !important;
+  padding: 0 4px !important;
+}
+.cm-tooltip {
+  background: var(--popover) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px;
+}
+
+/* -------------------------------------------------------- markdown body */
+
+.markdown-body {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.markdown-body > :first-child { margin-top: 0; }
+.markdown-body > :last-child { margin-bottom: 0; }
+.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.2em 0 0.5em;
+}
+.markdown-body h1 { font-size: 1.6em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
+.markdown-body h2 { font-size: 1.3em; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+.markdown-body h3 { font-size: 1.12em; }
+.markdown-body p, .markdown-body ul, .markdown-body ol, .markdown-body blockquote, .markdown-body pre, .markdown-body table {
+  margin: 0 0 0.8em;
+}
+.markdown-body ul { list-style: disc; padding-left: 1.5em; }
+.markdown-body ol { list-style: decimal; padding-left: 1.5em; }
+.markdown-body li + li { margin-top: 0.2em; }
+.markdown-body a { color: var(--link, var(--primary)); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.markdown-body blockquote { border-left: 3px solid var(--border); padding-left: 0.9em; color: var(--muted-foreground); }
+.markdown-body code {
+  font-family: var(--font-code);
+  font-size: 0.88em;
+  background: var(--muted);
+  border-radius: 4px;
+  padding: 0.12em 0.35em;
+}
+.markdown-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+}
+.markdown-body pre code { background: none; padding: 0; font-size: 0.85em; }
+.markdown-body table { border-collapse: collapse; display: block; overflow-x: auto; }
+.markdown-body th, .markdown-body td { border: 1px solid var(--border); padding: 0.3em 0.7em; }
+.markdown-body th { background: var(--muted); font-weight: 600; }
+.markdown-body img { max-width: 100%; border-radius: 4px; }
+.markdown-body hr { border: 0; border-top: 1px solid var(--border); margin: 1.2em 0; }
+.markdown-body input[type="checkbox"] { margin-right: 0.4em; }
+
+/* Reading view (v1.3): calm document typography, display only.
+   Body text follows "Text size" (code size + 3 px = 16 px by default). */
+.reading-text,
+.reading .markdown-body {
+  font-family: var(--font-ui);
+  font-size: calc(var(--code-size) + 3px);
+  line-height: 1.75;
+}
+.reader-col[data-reading-font="serif"] .reading-text,
+.reader-col[data-reading-font="serif"] .reading .markdown-body {
+  font-family: var(--font-serif);
+  font-size: calc(var(--code-size) + 4.5px);
+  line-height: 1.7;
+}
+.reader-col[data-reading-font="serif"] .reading .markdown-body :is(h1, h2, h3, h4, h5, h6) { font-family: var(--font-ui); }
+.reading .markdown-body p { margin-bottom: 0.9em; }
+.reading .markdown-body h1 { font-size: 1.4em; border-bottom: 0; padding-bottom: 0; margin-top: 1.1em; }
+.reading .markdown-body h2 { font-size: 1.16em; border-bottom: 0; padding-bottom: 0; margin: 1.6em 0 0.45em; }
+.reading .markdown-body h3 { font-size: 1em; margin: 1.3em 0 0.35em; }
+.reading .markdown-body p, .reading .markdown-body ul, .reading .markdown-body ol, .reading .markdown-body blockquote, .reading .markdown-body pre, .reading .markdown-body table { margin-bottom: 0.8em; }
+.reading .markdown-body li + li { margin-top: 0.25em; }
+.reading .markdown-body code { font-size: 0.86em; background: var(--accent); }
+.reading .markdown-body pre { background: var(--code-bg); border-radius: 6px; }
+.reading .markdown-body pre code { background: none; }
+/* Highlighted fenced blocks render their own box: don't nest it in another. */
+.markdown-body pre:has(> :not(code)) { padding: 0; border: 0; background: none; overflow: visible; }
+
+/* Formatting-sensitive text: show every character as typed (no font ligatures). */
+.no-ligatures { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+
+/* --------------------------------------------------------------- helpers */
+
+.preview-fade {
+  mask-image: linear-gradient(to bottom, black 65%, transparent 100%);
+}
+.drag-handle {
+  cursor: col-resize;
+}
+@keyframes copied-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.animate-copied {
+  animation: copied-pop 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

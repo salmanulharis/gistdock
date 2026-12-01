@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#18181B"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="none" stroke="#3F3F46" stroke-width="8"/>
+  <!-- code brackets -->
+  <path d="M400 300 L260 470 L400 640" fill="none" stroke="#FAFAFA" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M624 300 L764 470 L624 640" fill="none" stroke="#FAFAFA" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- dock bar -->
+  <rect x="300" y="740" width="424" height="72" rx="36" fill="#3B82F6"/>
+  <circle cx="512" cy="470" r="44" fill="#3B82F6"/>
+</svg>
