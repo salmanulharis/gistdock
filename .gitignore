@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+
+# Build output and installers
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.exe
+*.msi
+*.msix
+*.appx
+*.nsis.zip
+*.sig
+
+# Local backups, release baselines and live-test records (contain real account data)
+baseline/
+backups/
+
+# Local app data and databases
+*.db
+*.db-shm
+*.db-wal
+*.db.bak*
+*.sqlite
+*.sqlite3
+.window-state.json
+workspace*.json
+
+# Test output, screenshots and logs
+test-results/
+playwright-report/
+blob-report/
+coverage/
+screenshots/
+shots/
+*.log
+*.trace.zip
+
+# Credentials and environment
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+credentials*.json
+token*.txt
+
+# Editors, OS and local tool settings
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/settings.local.json
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tsbuildinfo
