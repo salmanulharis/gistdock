@@ -9,21 +9,29 @@
   /* Refined Concept A: neutral window chrome, white content, Windows Blue. */
   --radius: 0.5rem;
   --background: #ffffff;
-  --foreground: #1d1f23;
+  --foreground: #1a1c20;
   --card: #ffffff;
   --card-foreground: #1d1f23;
   --popover: #ffffff;
   --popover-foreground: #1d1f23;
   --muted: #efefed;
-  --muted-foreground: #5b616b;
+  --muted-foreground: #575d66;
   --accent: #e9e9e6;
   --accent-foreground: #1d1f23;
   --destructive: #c42b1c;
   --destructive-foreground: #ffffff;
-  --border: #e2e2df;
+  --border: #e3e5e9;
   --input: #d3d3cf;
-  --sidebar: #f3f3f1;
-  --sidebar-foreground: #1d1f23;
+  --sidebar: #eef0f3;
+  --sidebar-foreground: #1a1c20;
+  /* Design B (1.2): layered surfaces and a three-step text ramp.
+     Tertiary is only used on the base and content surfaces (>= 4.5:1). */
+  --panel: #fafbfc;
+  --reading: #25282d;
+  --tertiary: #686e77;
+  --row-selected: rgb(0 0 0 / 0.06);
+  --row-hover: rgb(0 0 0 / 0.035);
+  --chip: rgb(0 0 0 / 0.05);
   --selection: #dde9f7;
   --code-bg: #fafaf9;
   --success: #0f7b0f;
@@ -48,21 +56,27 @@
 
 .dark {
   --background: #1e1f23;
-  --foreground: #e7e8ec;
+  --foreground: #e8e9ec;
   --card: #232428;
   --card-foreground: #e7e8ec;
   --popover: #26272c;
   --popover-foreground: #e7e8ec;
   --muted: #26282d;
-  --muted-foreground: #a3a9b3;
+  --muted-foreground: #a9aeb7;
   --accent: #2a2c31;
   --accent-foreground: #e7e8ec;
   --destructive: #ff99a4;
   --destructive-foreground: #1e1f23;
-  --border: #2c2e34;
+  --border: #2a2c32;
   --input: #3a3c43;
-  --sidebar: #161719;
-  --sidebar-foreground: #e7e8ec;
+  --sidebar: #141517;
+  --sidebar-foreground: #e8e9ec;
+  --panel: #222327;
+  --reading: #d9dbe0;
+  --tertiary: #868b95;
+  --row-selected: rgb(255 255 255 / 0.08);
+  --row-hover: rgb(255 255 255 / 0.045);
+  --chip: rgb(255 255 255 / 0.065);
   --selection: #1d3448;
   --code-bg: #1b1c20;
   --success: #6ccb5f;
@@ -114,6 +128,12 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-selection: var(--selection);
+  --color-panel: var(--panel);
+  --color-reading: var(--reading);
+  --color-tertiary: var(--tertiary);
+  --color-row-selected: var(--row-selected);
+  --color-row-hover: var(--row-hover);
+  --color-chip: var(--chip);
   --color-star: var(--star);
   --color-code: var(--code-bg);
   --color-success: var(--success);
@@ -163,10 +183,14 @@
   }
 }
 
-/* thin, unobtrusive scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
+/* Thin, unobtrusive scrollbars. In the base layer so utilities such as
+   [scrollbar-width:none] can still hide one (1.1 bug: this rule was unlayered
+   and beat every utility, so the tab strip showed a scrollbar). */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
+  }
 }
 
 /* ------------------------------------------------------- syntax tokens */
@@ -183,8 +207,8 @@
   --tok-function: #d2a8ff; --tok-type: #7ee787; --tok-property: #79c0ff; --tok-meta: #ffa657;
   --tok-ins-fg: #aff5b4; --tok-ins-bg: #033a16; --tok-del-fg: #ffdcd7; --tok-del-bg: #67060c;
 }
-.editor-light { --code-bg: #ffffff; --border: oklch(0.912 0.004 286); --muted: oklch(0.965 0.002 286); color: #1f2328; }
-.editor-dark { --code-bg: #0d1117; --border: oklch(0.29 0.007 286); --muted: oklch(0.24 0.006 286); color: #e6edf3; }
+.editor-light { --gutter-fg: #686e77; --code-bg: #ffffff; --border: oklch(0.912 0.004 286); --muted: oklch(0.965 0.002 286); color: #1f2328; }
+.editor-dark { --gutter-fg: #8b949e; --code-bg: #0d1117; --border: oklch(0.29 0.007 286); --muted: oklch(0.24 0.006 286); color: #e6edf3; }
 
 .tok-keyword, .tok-operatorKeyword, .tok-modifier, .tok-controlKeyword, .tok-definitionKeyword, .tok-moduleKeyword, .tok-self { color: var(--tok-keyword); }
 .tok-string, .tok-string2, .tok-character, .tok-attributeValue, .tok-link, .tok-url { color: var(--tok-string); }
@@ -217,7 +241,8 @@
 .cm-gutters {
   background: transparent !important;
   border-right: 1px solid var(--border) !important;
-  color: color-mix(in oklch, var(--muted-foreground) 70%, transparent) !important;
+  /* Line numbers: the tertiary text colour (4.5:1 or better on the code background; 1.2.0 used a 70% mix that failed contrast). */
+  color: var(--gutter-fg, var(--tertiary)) !important;
 }
 .cm-activeLineGutter {
   background: transparent !important;
@@ -329,20 +354,42 @@
 .markdown-body hr { border: 0; border-top: 1px solid var(--border); margin: 1.2em 0; }
 .markdown-body input[type="checkbox"] { margin-right: 0.4em; }
 
-/* Reading view (v1.3): calm document typography, display only.
-   Body text follows "Text size" (code size + 3 px = 16 px by default). */
-.reading-text,
+/* ------------------------------------------------ reader workspace (1.2.1)
+   Left-aligned and full width. Side padding: 20 px in a narrow reader area,
+   28 px from 700 px (the reader area is the nearest container). */
+[data-reader] > * { --reader-pad: 20px; }
+@container (min-width: 700px) {
+  [data-reader] > * { --reader-pad: 28px; }
+}
+
+/* Raw view: the file exactly as stored, as text (plain CodeMirror: no gutter,
+   highlighting or current-line band). Proportional by default: code size + 2 px
+   (15/24 px); the Monospace toggle switches to the code font. */
+.cm-raw .cm-editor { font-size: calc(var(--code-size) + 2px); }
+.cm-raw .cm-scroller { font-family: var(--font-ui) !important; line-height: 1.6; color: var(--reading); }
+.cm-raw.cm-raw-mono .cm-editor { font-size: var(--code-size); }
+.cm-raw.cm-raw-mono .cm-scroller { font-family: var(--font-code) !important; font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+.cm-raw .cm-content { padding: 16px 0 64px; }
+.cm-raw .cm-line { padding: 0 var(--reader-pad, 28px); }
+/* Code view: full width; the gutter starts at the reader padding. */
+.cm-code .cm-gutters { padding-left: max(4px, calc(var(--reader-pad, 28px) - 14px)); }
+.cm-code .cm-content { padding-bottom: 48px; }
+
+/* Preview: rendered Markdown, display only. Body follows "Text size":
+   code size + 3 px, so 16/26 px by default. */
 .reading .markdown-body {
   font-family: var(--font-ui);
   font-size: calc(var(--code-size) + 3px);
-  line-height: 1.75;
+  line-height: calc(var(--code-size) + 13px);
+  color: var(--reading);
 }
-.reader-col[data-reading-font="serif"] .reading-text,
 .reader-col[data-reading-font="serif"] .reading .markdown-body {
   font-family: var(--font-serif);
-  font-size: calc(var(--code-size) + 4.5px);
-  line-height: 1.7;
+  font-size: calc(var(--code-size) + 4px);
+  line-height: calc(var(--code-size) + 14px);
 }
+/* A search match opened in Preview (CSS Custom Highlight API). */
+::highlight(gd-search-hit) { background-color: color-mix(in oklch, var(--warning) 45%, transparent); color: inherit; }
 .reader-col[data-reading-font="serif"] .reading .markdown-body :is(h1, h2, h3, h4, h5, h6) { font-family: var(--font-ui); }
 .reading .markdown-body p { margin-bottom: 0.9em; }
 .reading .markdown-body h1 { font-size: 1.4em; border-bottom: 0; padding-bottom: 0; margin-top: 1.1em; }
@@ -356,8 +403,6 @@
 /* Highlighted fenced blocks render their own box: don't nest it in another. */
 .markdown-body pre:has(> :not(code)) { padding: 0; border: 0; background: none; overflow: visible; }
 
-/* Formatting-sensitive text: show every character as typed (no font ligatures). */
-.no-ligatures { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
 
 /* --------------------------------------------------------------- helpers */
 

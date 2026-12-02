@@ -54,12 +54,15 @@ export function useCopy() {
 }
 
 /** Copies arbitrary text (selected lines, comments) via the native clipboard. */
-export async function copyText(text: string, gistId?: string, label = "Copied!") {
+/** Copies text exactly as given; resolves to whether it worked (errors are reported here). */
+export async function copyText(text: string, gistId?: string, label = "Copied!"): Promise<boolean> {
   try {
     await api.copyText(text, gistId);
     if (gistId) bumpCopy(gistId);
     toast.success(label, { duration: 1400 });
+    return true;
   } catch (e) {
     reportError(e, "Copy failed");
+    return false;
   }
 }

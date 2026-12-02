@@ -96,7 +96,9 @@ interface Props {
   onCursor?: (info: { line: number; column: number; selection: number; eol: "CRLF" | "LF" }) => void;
 }
 
-function gutter(on: boolean): Extension {
+/** Raw view (`plain`): no gutter at all — no line numbers, no fold markers. */
+function gutter(on: boolean, plain = false): Extension {
+  if (plain) return [];
   return on ? [lineNumbers(), foldGutter(), highlightActiveLineGutter()] : [foldGutter()];
 }
 
@@ -158,15 +160,16 @@ export const CodeMirror = React.forwardRef<CodeMirrorHandle, Props>(function Cod
       dropCursor(),
       rectangularSelection(),
       crosshairCursor(),
-      highlightActiveLine(),
+      // Raw view shows text, not code: no current-line band or bracket highlighting.
+      plain ? [] : highlightActiveLine(),
       highlightSelectionMatches(),
-      bracketMatching(),
+      plain ? [] : bracketMatching(),
       indentOnInput(),
       history(),
       search({ top: true }),
       syntaxHighlighting(classHighlighter),
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap, ...(editable ? [indentWithTab] : [])]),
-      C.lines.of(gutter(showLines)),
+      C.lines.of(gutter(showLines, plain)),
       C.wrap.of(wrap ? EditorView.lineWrapping : []),
       C.lang.of([]),
       C.sep.of(separatorFor(value)),
@@ -187,7 +190,7 @@ export const CodeMirror = React.forwardRef<CodeMirrorHandle, Props>(function Cod
           c.onCursor?.({ line: line.number, column: head - line.from + 1, selection, eol: st.lineBreak === "\r\n" ? "CRLF" : "LF" });
         }
       }),
-      EditorView.contentAttributes.of({ spellcheck: "false", "aria-label": `Code: ${filename}` }),
+      EditorView.contentAttributes.of({ spellcheck: "false", "aria-label": `${plain ? "Text" : "Code"}: ${filename}` }),
     ];
     const cached = stateKey ? stateCache.get(stateKey) : undefined;
     const reuse = cached && cached.doc.toString() === value;
@@ -211,11 +214,16 @@ export const CodeMirror = React.forwardRef<CodeMirrorHandle, Props>(function Cod
     }
     reportCursor(view.state);
     let raf = 0;
+    // Last position seen while attached: the unmount cleanup runs after React has
+    // removed the DOM, when scrollTop reads 0 (it would overwrite the saved position).
+    let lastTop = top;
     const emitView = (final: boolean) => {
       const sel = view.state.selection.main;
-      cb.current.onViewState?.({ scrollTop: view.scrollDOM.scrollTop, anchor: sel.anchor, head: sel.head }, final);
+      const scrollTop = view.scrollDOM.isConnected ? view.scrollDOM.scrollTop : lastTop;
+      cb.current.onViewState?.({ scrollTop, anchor: sel.anchor, head: sel.head }, final);
     };
     const onScroll = () => {
+      if (view.scrollDOM.isConnected) lastTop = view.scrollDOM.scrollTop;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => emitView(false));
     };
@@ -247,8 +255,8 @@ export const CodeMirror = React.forwardRef<CodeMirrorHandle, Props>(function Cod
     viewRef.current?.dispatch({ effects: C.wrap.reconfigure(wrap ? EditorView.lineWrapping : []) });
   }, [wrap, stateKey]);
   React.useEffect(() => {
-    viewRef.current?.dispatch({ effects: C.lines.reconfigure(gutter(showLines)) });
-  }, [showLines, stateKey]);
+    viewRef.current?.dispatch({ effects: C.lines.reconfigure(gutter(showLines, plain)) });
+  }, [showLines, plain, stateKey]);
   React.useEffect(() => {
     viewRef.current?.dispatch({
       effects: C.editable.reconfigure([EditorView.editable.of(true), EditorState.readOnly.of(!editable)]),

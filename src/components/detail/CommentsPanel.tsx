@@ -2,9 +2,9 @@ import * as React from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  CheckIcon,
   CopyIcon,
   ExternalLinkIcon,
-  InfoIcon,
   Loader2Icon,
   MessageSquareIcon,
   MoreHorizontalIcon,
@@ -17,7 +17,7 @@ import {
 import { api } from "@/lib/ipc";
 import { buildReply, commentUrl, insertMention, mentionAt, mentionCandidates } from "@/lib/comments";
 import type { Comment, GistSummary } from "@/lib/types";
-import { formatDate, relativeTime } from "@/lib/utils";
+import { cn, formatDate, relativeTime } from "@/lib/utils";
 import { queryClient, qk, reportError, useAuth } from "@/hooks/queries";
 import { copyText } from "@/hooks/useCopy";
 import { confirmAction } from "@/stores/ui";
@@ -27,6 +27,29 @@ import { Button } from "../ui/button";
 import { Textarea } from "../ui/input";
 import { Badge, Skeleton, Tooltip } from "../ui/misc";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/menu";
+
+/** One-click copy of a comment exactly as written (its Markdown source), with a short check mark. */
+function CommentCopyButton({ text, author }: { text: string; author: string }) {
+  const [done, setDone] = React.useState(false);
+  React.useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(false), 1400);
+    return () => clearTimeout(t);
+  }, [done]);
+  return (
+    <Tooltip content={done ? "Copied" : "Copy comment"}>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`Copy comment by ${author}`}
+        className={cn("text-tertiary hover:text-foreground", done && "text-success hover:text-success")}
+        onClick={async () => setDone(await copyText(text, undefined, "Comment copied"))}
+      >
+        {done ? <CheckIcon /> : <CopyIcon />}
+      </Button>
+    </Tooltip>
+  );
+}
 
 function Composer({
   value,
@@ -219,22 +242,22 @@ function CommentCard({
   const edited = comment.updatedAt && comment.updatedAt !== comment.createdAt;
 
   return (
-    <article className="group border-b py-3 last:border-b-0">
+    <article className="group border-t py-3">
       <div className="min-w-0">
-        <header className="flex items-center gap-2 text-[12.5px]">
-          <Avatar src={comment.user?.avatarUrl} login={comment.user?.login} size={20} />
+        <header className="flex items-center gap-2 text-[13px]">
+          <Avatar src={comment.user?.avatarUrl} login={comment.user?.login} size={24} />
           <span className="font-semibold">{comment.user?.login ?? "ghost"}</span>
           {comment.user?.login === gist.owner?.login && <Badge variant="outline">Author</Badge>}
-          <span className="text-muted-foreground" title={formatDate(comment.createdAt, true)}>
-            commented {relativeTime(comment.createdAt)}
+          <span className="text-[12px] text-tertiary" title={formatDate(comment.createdAt, true)}>
+            {relativeTime(comment.createdAt)}
           </span>
           {edited && (
-            <span className="text-muted-foreground" title={`Edited ${formatDate(comment.updatedAt, true)}`}>
+            <span className="text-[12px] text-tertiary" title={`Edited ${formatDate(comment.updatedAt, true)}`}>
               · edited
             </span>
           )}
           <div className="ml-auto flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-state=open]]:opacity-100">
-            <Tooltip content="Reply (mention & quote)">
+            <Tooltip content="Reply: posts a new comment that @mentions and quotes the author (GitHub comments are one flat list)">
               <Button variant="ghost" size="icon-xs" aria-label="Reply" onClick={() => onReply(comment)}>
                 <ReplyIcon />
               </Button>
@@ -246,9 +269,6 @@ function CommentCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => copyText(comment.body, undefined, "Comment copied")}>
-                  <CopyIcon /> Copy text
-                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => api.openExternal(commentUrl(gist.htmlUrl, comment.id)).catch(reportError)}>
                   <ExternalLinkIcon /> Open on GitHub
                 </DropdownMenuItem>
@@ -266,8 +286,9 @@ function CommentCard({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+          <CommentCopyButton text={comment.body} author={comment.user?.login ?? "ghost"} />
         </header>
-        <div className="mt-1.5 pl-7 text-[13.5px]">
+        <div className="mt-1.5 pl-8 text-[14px] leading-[21px] text-reading [&_.markdown-body]:text-[14px] [&_.markdown-body]:leading-[21px]">
           {editing ? (
             <Composer
               value={draft}
@@ -331,7 +352,7 @@ export function CommentsPanel({ gist }: { gist: GistSummary }) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-4 pt-2.5 pb-4">
+      <div className="px-[16px] pt-[8px] pb-[16px]">
         {showComposer ? (
           <div ref={bottomRef} className="pb-2">
             <Composer
@@ -350,7 +371,7 @@ export function CommentsPanel({ gist }: { gist: GistSummary }) {
             />
           </div>
         ) : (
-          <Button variant="outline" size="sm" className="w-full" onClick={() => setComposing(true)}>
+          <Button variant="ghost" className="mb-[16px] h-[32px] bg-chip px-[10px] font-normal text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => setComposing(true)}>
             <PlusIcon /> Add comment
           </Button>
         )}
@@ -376,10 +397,7 @@ export function CommentsPanel({ gist }: { gist: GistSummary }) {
           </div>
         )}
 
-        <p className="flex items-start gap-1.5 pt-3 text-[12px] leading-relaxed text-muted-foreground">
-          <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
-          <span>Gist comments are a single flat list on GitHub; Reply posts a new comment that @mentions and quotes the author.</span>
-        </p>
+        {!!q.data?.length && <p className="pt-2 text-[12px] text-tertiary">Comments are public on GitHub.</p>}
       </div>
     </div>
   );

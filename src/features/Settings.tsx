@@ -328,7 +328,7 @@ export function SettingsPage() {
                 ]}
               />
             </Row>
-            <Row title="Rows" description="Comfortable rows show the title and an excerpt (2 lines); Compact shows the title only (1 line).">
+            <Row title="Rows" description="Comfortable rows show up to two lines (in the Library, the title and an excerpt); Compact rows show one line, in the Library and the gist sidebar.">
               <Segmented
                 value={s.density}
                 onChange={(density) => save({ density })}
@@ -347,7 +347,10 @@ export function SettingsPage() {
             <Row title="Type and collection columns">
               <Switch checked={s.libraryColumns} onCheckedChange={(libraryColumns) => save({ libraryColumns })} />
             </Row>
-            <Row title="Keep library docked" description="Off: Ctrl+B opens the library over the reader and Esc returns to reading. On: a list stays beside readers.">
+            <Row
+              title="Show gist sidebar beside the reader"
+              description="Drag its edge to resize (double-click resets it to 320 px); Ctrl+B hides and shows it. In windows too narrow for it, or with this off, Ctrl+B opens it over the reader and Esc returns to reading."
+            >
               <Switch checked={s.libraryDocked} onCheckedChange={(libraryDocked) => save({ libraryDocked, ...(libraryDocked ? { explorerCollapsed: false } : {}) })} />
             </Row>
             <Row title="Search preview" description={`Shows the matching text beside search results on windows ${1280} px and wider. Drag its edge to resize.`}>
@@ -356,31 +359,20 @@ export function SettingsPage() {
           </Card>
 
           <Card title="Reading" id="reading">
-            <Row title="Reading width" description="Text stays left-aligned. Comfortable is about 900 px; Full width uses the whole window.">
-              <Segmented
-                value={s.readingWidth}
-                onChange={(readingWidth) => save({ readingWidth })}
-                options={[
-                  { value: "narrow", label: "Narrow" },
-                  { value: "comfortable", label: "Comfortable" },
-                  { value: "full", label: "Full width" },
-                ]}
-              />
-            </Row>
-            <Row title="Reading font" description="For Markdown and plain text in Reading view.">
-              <Segmented
-                value={s.readingFont}
-                onChange={(readingFont) => save({ readingFont })}
-                options={[
-                  { value: "sans", label: "Segoe UI" },
-                  { value: "serif", label: <span style={{ fontFamily: "var(--font-serif)" }}>Serif</span> },
-                ]}
-              />
-            </Row>
             <Row
-              title="Plain text in Reading view"
-              description="Markdown and plain text open in Reading view; programming files open in Code view. Monospace keeps ASCII tables and aligned columns lined up. Copying always uses the original file."
+              title="Open Markdown files in"
+              description="Raw shows the file exactly as stored: Markdown syntax, spacing and line breaks, with no formatting, highlighting or line numbers. Plain text always opens in Raw and programming files in Code. Copy always uses the original file."
             >
+              <Segmented
+                value={s.markdownView}
+                onChange={(markdownView) => save({ markdownView })}
+                options={[
+                  { value: "raw", label: "Raw" },
+                  { value: "preview", label: "Preview" },
+                ]}
+              />
+            </Row>
+            <Row title="Raw text font" description="Proportional reads more easily; Monospace keeps ASCII tables and aligned columns lined up. Also on the toolbar in Raw view.">
               <Segmented
                 value={s.readingMono ? "mono" : "sans"}
                 onChange={(v) => save({ readingMono: v === "mono" })}
@@ -390,11 +382,36 @@ export function SettingsPage() {
                 ]}
               />
             </Row>
-            <Row title="Text size" description="Reading text is 3 px larger than code.">
+            <Row title="Wrap long lines in Raw view" description="Off: long lines scroll sideways. Code view has its own Word wrap. Both are also on the toolbar.">
+              <Switch checked={s.rawWrap} onCheckedChange={(rawWrap) => save({ rawWrap })} />
+            </Row>
+            <Row title="Preview width" description="Width of rendered Markdown, left-aligned under the title: Narrow 600 px, Comfortable 680 px, Wide 860 px; Full width uses the whole reader. Raw and Code always use the full width.">
+              <Segmented
+                value={s.readingWidth}
+                onChange={(readingWidth) => save({ readingWidth })}
+                options={[
+                  { value: "narrow", label: "Narrow" },
+                  { value: "comfortable", label: "Comfortable" },
+                  { value: "wide", label: "Wide" },
+                  { value: "full", label: "Full width" },
+                ]}
+              />
+            </Row>
+            <Row title="Preview font" description="For rendered Markdown.">
+              <Segmented
+                value={s.readingFont}
+                onChange={(readingFont) => save({ readingFont })}
+                options={[
+                  { value: "sans", label: "Segoe UI" },
+                  { value: "serif", label: <span style={{ fontFamily: "var(--font-serif)" }}>Serif</span> },
+                ]}
+              />
+            </Row>
+            <Row title="Text size" description="Raw text is 2 px and Preview 3 px larger than code.">
               <Select
                 value={String(s.codeFontSize)}
                 onValueChange={(v) => save({ codeFontSize: Number(v) })}
-                options={[11, 12, 13, 14, 15, 16, 18, 20].map((n) => ({ value: String(n), label: `${n + 3}px reading · ${n}px code${n === 13 ? " (default)" : ""}` }))}
+                options={[11, 12, 13, 14, 15, 16, 18, 20].map((n) => ({ value: String(n), label: `${n + 2}px Raw · ${n}px code${n === 13 ? " (default)" : ""}` }))}
                 className="w-56"
               />
             </Row>

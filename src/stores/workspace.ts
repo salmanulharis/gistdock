@@ -128,11 +128,10 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => {
       const r = T.openGist(state(), gistId, mode, tabIsDirty, previewsOn());
       let s = r.state;
       if (jump)
-        s = T.updateTab(s, r.tabId, (t) => ({
+        s = T.updateTab(s, r.tabId, () => ({
           activeFile: jump.file,
+          // The file keeps its view (Raw, Preview or Code); the viewer places and highlights the match in it.
           jump: { ...jump, nonce: Date.now() },
-          // Show code (not a Markdown preview / formatted JSON) so the line exists.
-          files: { ...t.files, [jump.file]: { ...t.files[jump.file], mode: "code" } },
         }));
       apply(s);
     },
