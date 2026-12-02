@@ -2,7 +2,7 @@
 
 A modern, lightweight GitHub Gist manager for Windows 10 and 11. GistDock turns your gists into a fast, searchable personal code library:
 
-- **A calm Library and a distraction-free Reader**: a pinned Library tab with excerpts and one-click Copy, Chrome-style tabs, a quick library (Ctrl+B), and full-text local search
+- **A gist sidebar beside a comfortable reader**: a resizable sidebar with one-click Copy, a 680 px reading column, Chrome-style tabs, a pinned Library tab with excerpts, and full-text local search
 - **one-click, byte-exact copy**
 - in-tab editing with **crash-safe drafts**
 - a command palette and a global quick-access hotkey
@@ -13,12 +13,13 @@ A modern, lightweight GitHub Gist manager for Windows 10 and 11. GistDock turns 
 
 **Security:** GitHub App tokens live in **Windows Credential Manager**. GitHub CLI tokens stay in memory only. Neither ever reaches the UI. The app is local-first, with no backend and no telemetry.
 
-**Status:** version 1.1.0 is built, installed and verified on Windows 11. The next step is a UI/UX refinement, design B "Layered", which keeps the current layout and sidebar. The design direction was approved on 2 December 2026. Implementation will start after explicit approval: see [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
+**Status:** version 1.2.1 (copy-first workspace: fixed header, left-aligned full-width content, Raw · Preview · Code) is approved by the owner, installed on Windows 11 and committed. It is not released as a GitHub release; see [CHANGELOG.md](CHANGELOG.md) and [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
 
 **Docs:**
-- [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md): roadmap, pending UI/UX design, known bugs
-- [docs/design/ui-refinement-2026-12-02.html](docs/design/ui-refinement-2026-12-02.html): before/after mockups (open in a browser)
-- [docs/FEATURES.md](docs/FEATURES.md): what's in v1.1
+- [CHANGELOG.md](CHANGELOG.md): what changed in 1.2.1 and 1.2.0
+- [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md): roadmap, open items, release steps
+- [docs/design/ui-refinement-2026-12-02.html](docs/design/ui-refinement-2026-12-02.html): the approved design B mockups (open in a browser)
+- [docs/FEATURES.md](docs/FEATURES.md): features
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/GITHUB_CLI.md](docs/GITHUB_CLI.md): sign in with GitHub CLI
 - [docs/GITHUB_APP_SETUP.md](docs/GITHUB_APP_SETUP.md)
@@ -30,12 +31,12 @@ A modern, lightweight GitHub Gist manager for Windows 10 and 11. GistDock turns 
 
 Installers are not committed to this repository. Build them yourself (see [Development](#development)) or use a copy you already have.
 
-1. Run `GistDock_1.1.0_x64-setup.exe`. It's a per-user install and needs no admin rights. The MSI works too.
+1. Run `GistDock_1.2.1_x64-setup.exe`. It's a per-user install and needs no admin rights. The MSI works too.
 2. Sign in, either way:
    - **GitHub CLI:** if `gh auth status` shows you logged in, click **Connect with GitHub CLI** ([details](docs/GITHUB_CLI.md)).
    - **GitHub App:** paste a client ID ([setup guide](docs/GITHUB_APP_SETUP.md)), unless the build has one built in, then click **Sign in with GitHub** and enter the code on github.com.
 
-Upgrading from 1.0.0 is automatic. The database is backed up before the one-time schema upgrade, and 1.0.0 can still open the upgraded database ([details](docs/MIGRATION.md)).
+Upgrading from 1.1.0 keeps your data, drafts and workspace; the gist sidebar is switched on once (see [CHANGELOG.md](CHANGELOG.md)). Upgrading from 1.0.0 is automatic too. The database is backed up before the one-time schema upgrade, and 1.0.0 can still open the upgraded database ([details](docs/MIGRATION.md)).
 
 ## Development
 
@@ -61,8 +62,8 @@ To build a client ID into the app: `$env:GISTDOCK_GITHUB_CLIENT_ID = "Iv23li..."
 | Artifact | Path |
 |---|---|
 | Executable | `src-tauri/target/release/gistdock.exe` |
-| NSIS installer (per-user) | `src-tauri/target/release/bundle/nsis/GistDock_1.1.0_x64-setup.exe` |
-| MSI installer | `src-tauri/target/release/bundle/msi/GistDock_1.1.0_x64_en-US.msi` |
+| NSIS installer (per-user) | `src-tauri/target/release/bundle/nsis/GistDock_1.2.1_x64-setup.exe` |
+| MSI installer | `src-tauri/target/release/bundle/msi/GistDock_1.2.1_x64_en-US.msi` |
 | v1.0.0 baseline (for rollback) | `baseline/v1.0.0/` (local only, not in Git: installers, exe, SHA-256 sums, data backups) |
 
 **What isn't in the repository:**
@@ -80,13 +81,13 @@ All of these are listed in `.gitignore`. Nothing in the repository contains toke
 
 ```
 src/
-  components/shell/      Top bar (tabs, search, account), quick/docked library list, sync footer, tab switcher
+  components/shell/      Top bar (tabs, search, account), gist sidebar (docked or over the reader), sync footer, tab switcher
   components/search/     Shared search core (Library search and Search tabs)
   components/workspace/  GistViewer, GistEditor (in-tab editing, drafts)
   components/detail/     Comments, History, Info/Forks panels
   features/              Library, GistTab (Reader), SearchTab, Overview, Settings, Activity, Collections, Login, QuickWindow
   stores/                workspace (tabs), drafts, explorer, publish, settings, ui, status
-  lib/                   tabs, draft, explorer, gist, shortcuts (pure, unit-tested)
+  lib/                   tabs, draft, explorer, gist, shortcuts, layout (responsive rules) (pure, unit-tested)
   e2e/mockBackend.ts     in-memory backend for UI tests (VITE_E2E only)
 src-tauri/src/           auth, ghcli (GitHub CLI sign-in), credentials, github/, sync, db (v2), copy, desktop, commands, e2e (test feature)
 e2e/                     Playwright UI tests; e2e/native/ real-app tests
@@ -103,3 +104,6 @@ e2e/                     Playwright UI tests; e2e/native/ real-app tests
 - **Drafts are not encrypted.** They're stored like the content cache, under your Windows profile.
 - **One signed-in account at a time.** Data is already scoped per account.
 - **Split view** (two files side by side) is reserved for a later, separately approved phase.
+- **Raw uses the full width.** On very wide windows a long paragraph in a prompt can run to about 200 characters per line (wrap can be turned off; Preview has width options).
+- **Installers are unsigned**, so Windows SmartScreen warns on first run.
+- **Not tested by hand:** real Windows display scaling at 125% and 150% (checked with WebView2's device scale factor), a Narrator screen-reader pass (automated axe scans pass), native notifications.

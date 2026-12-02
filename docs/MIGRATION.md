@@ -67,3 +67,37 @@ This update changes only the user interface. The database schema stays at **v2**
 **Rolling back** to the previous build is safe: it ignores the Library tab and the new settings keys, and opens Home when no other tab is left.
 
 A verified copy of the database was taken before this update (`baseline/pre-library-20261201/`, made with SQLite `VACUUM INTO` while the app was running, `PRAGMA integrity_check` = ok).
+
+## 1.2.0: design B layout (same data, no database change)
+
+1.2.0 changes only the user interface. The database schema stays at **v2**; GitHub, sign-in, sync and copy are untouched. On the first start a one-time settings update runs (marker key `uiLayout: 2`):
+
+| Setting | Change |
+|---|---|
+| `libraryDocked` | Switched **on** (the gist sidebar sits beside readers), and `explorerCollapsed` set to false. It can be switched off again in *Settings → Library*; the update never runs twice. |
+| `libraryDockedWidth` | 340 → **320**, only if it was still the 1.1 default (or unset). |
+| `detailsPanelWidth` | 340 → **360**, only if it was still the 1.1 default (or unset). |
+| `readingWidth` | Unchanged. The value `comfortable` now means 680 px centred (was 900 px left-aligned); `wide` (860 px) is new. |
+
+No key is removed. Tabs, drafts, collections, favorites, the cache and credentials are unchanged.
+
+**Rolling back to 1.1.0** is safe: 1.1 ignores `uiLayout` and reads the other keys as before (the sidebar stays on, as "Keep library docked"). A `readingWidth` of `wide` shows as full width in 1.1.
+
+A verified copy of the database was taken before installing 1.2.0: `baseline/pre-1.2.0-20261202/` (local only). It holds the raw files and a `VACUUM INTO` copy made while 1.1.0 was running: `PRAGMA integrity_check` = ok, schema v2, 105 gist rows, 0 drafts.
+
+## 1.2.1: copy-first workspace (same data, no database change)
+
+Only the user interface changes; schema **v2**, GitHub, sign-in, sync and copy are untouched. On the first start a one-time settings update runs (marker `uiLayout: 3`; from 1.1 it includes the 1.2.0 update too):
+
+| Setting | Change |
+|---|---|
+| `readingWidth` | Now the **Preview** width, left-aligned. `comfortable` (the old default) or unset → **`wide`** (860 px). Narrow, Wide and Full width are kept. |
+| `markdownView` | New, default `raw` (Markdown opens in Raw; `preview` opens it rendered). |
+| `rawWrap` | New, default `true` (soft wrap in Raw view; Code view keeps `wordWrap`). |
+| `readingMono` | Unchanged value; it now chooses the Raw font (Monospace / Proportional). |
+
+Tabs saved with a per-file view keep it; a plain-text file saved as "preview" (1.2.0's Reading view) opens in Raw. No key is removed.
+
+**Rolling back to 1.2.0** is safe: 1.2.0 ignores `markdownView` and `rawWrap`, reads `readingWidth` `wide` as 860 px centred, and the marker `uiLayout: 3` stops its own update from running again.
+
+Backup before installing: `baseline/pre-1.2.1-20261202/` (local only): the raw files of the data folder (PowerShell copy) and a `VACUUM INTO` copy, `integrity_check` = ok, schema v2, 105 gist rows, 0 drafts.

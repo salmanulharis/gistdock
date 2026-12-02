@@ -1,0 +1,618 @@
+<title>Gist Workspace Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review for one owner, dense and exact
+   IDEA a planning-office review sheet: the live mock is the drawing, tables are the schedule
+   PICTURE an interactive, true-pixel mock of the GistDock window (design, view, panel, width, theme)
+   COLOUR stone ground, black ink, white panels, brick accent; night version on #171513
+   TYPE Schibsted Grotesk for page; mock uses the app's own Segoe UI Variable / Cascadia
+   LAYOUT title + verdict, then the mock full width with controls above it; tables and plans below */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--paper:light-dark(#ffffff,#211f1c);--ink:light-dark(#171513,#ece8e2);--soft:light-dark(#57524b,#aaa49b);--rule:light-dark(#cfcac2,#3a3631);--brick:light-dark(#b8321b,#ff8a6e);--good:light-dark(#1d6b35,#7fd49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk","Segoe UI",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:700}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;font-weight:700}
+h3{font-size:18px;margin:22px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:18px;max-width:70ch}
+.note{font-size:13.5px;color:var(--soft)}
+.verdict{border-left:4px solid var(--brick);padding:6px 0 6px 16px;margin:18px 0 0;max-width:80ch}
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:18px 20px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:18px 0 12px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ctl>span{font-size:13px;color:var(--soft);margin-right:2px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--paper)}
+.seg button{font:inherit;font-size:13.5px;border:0;background:none;color:var(--ink);padding:7px 11px;min-height:36px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.seg button:focus-visible,label.chk:focus-within{outline:2px solid var(--brick);outline-offset:2px}
+label.chk{font-size:13.5px;display:inline-flex;gap:6px;align-items:center;cursor:pointer;min-height:36px}
+label.chk input{width:16px;height:16px;accent-color:var(--brick)}
+.stage{width:100%;border:1px solid var(--rule);border-radius:6px;background:var(--paper);overflow:hidden;display:flex;justify-content:center}
+.stage.actual{justify-content:flex-start}
+.stage.actual{overflow-x:auto}
+.caption{font-size:13.5px;color:var(--soft);margin:8px 0 0}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:14px}
+.grid4 figure{margin:0}
+.grid4 figcaption{font-size:14px;margin:6px 0 0}
+.grid4 figcaption b{font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cols .panel h3{margin-top:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--paper)}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.y{color:var(--good);font-weight:600}
+tr.rec td{background:color-mix(in srgb,var(--brick) 8%,transparent)}
+ul,ol{margin:0 0 12px;padding-left:22px;max-width:80ch}
+li{margin:3px 0}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:12.5px;padding:1px 7px;border-radius:4px;border:1px solid var(--rule);white-space:nowrap}
+.tag.rec{border-color:var(--brick);color:var(--brick);font-weight:600}
+hr{border:0;border-top:1px solid var(--rule);margin:0}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.grid4{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:600;flex:none}}
+
+/* ---------- Mock of the GistDock window (true pixels, app tokens) ---------- */
+.mk{--bg:#ffffff;--fg:#1a1c20;--mut:#575d66;--ter:#686e77;--bd:#e3e5e9;--sb:#eef0f3;--pn:#fafbfc;--rd:#25282d;--sel:rgb(0 0 0/.06);--chip:rgb(0 0 0/.05);--code:#fafaf9;--pri:#005fb8;--prifg:#fff;--star:#b87308;--ok:#0f7b0f;--hl:#fff1a8;--kw:#cf222e;--str:#0a3069;--com:#6e7781;--num:#0550ae;--ty:#953800;--tbar:#e4e7eb;
+ position:relative;background:var(--bg);color:var(--fg);font:14px/20px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+.mk.dk{--bg:#1e1f23;--fg:#e8e9ec;--mut:#a9aeb7;--ter:#868b95;--bd:#2a2c32;--sb:#141517;--pn:#222327;--rd:#d9dbe0;--sel:rgb(255 255 255/.08);--chip:rgb(255 255 255/.065);--code:#1b1c20;--pri:#60cdff;--prifg:#00263f;--star:#e3a73a;--ok:#6ccb5f;--hl:#5a4a00;--kw:#ff7b72;--str:#a5d6ff;--com:#8b949e;--num:#79c0ff;--ty:#ffa657;--tbar:#141517}
+.mk *{min-width:0}
+.mk svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mk .tb{height:40px;flex:none;display:flex;align-items:center;background:var(--tbar);padding:0 8px;gap:2px}
+.mk .ib{width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--mut);border-radius:5px;flex:none}
+.mk .tab{height:34px;align-self:flex-end;display:flex;align-items:center;gap:7px;padding:0 10px;font-size:13px;color:var(--mut);border-radius:8px 8px 0 0;flex:none;white-space:nowrap;overflow:hidden;position:relative}
+.mk .tab .t{overflow:hidden;text-overflow:ellipsis}
+.mk .tab.on{background:var(--bg);color:var(--fg);font-weight:600}
+.mk .tab+.tab:not(.on)::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:1px;background:var(--bd)}
+.mk .search{margin-left:auto;width:270px;height:28px;border-radius:6px;background:var(--chip);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ter);font-size:13px;flex:none}
+.mk .kbd{margin-left:auto;font-size:11px;border:1px solid var(--bd);border-radius:4px;padding:0 4px}
+.mk .av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#7a8fb8,#3d5a8a);margin:0 4px 0 10px;flex:none}
+.mk .body{flex:1;display:flex;min-height:0}
+.mk .sb{flex:none;background:var(--sb);display:flex;flex-direction:column;min-height:0}
+.mk .fil{margin:12px 12px 8px;height:32px;border-radius:6px;background:var(--chip);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ter);font-size:13.5px}
+.mk .fil.val{color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--pri)}
+.mk .scope{display:flex;gap:4px;padding:0 12px 6px;font-size:13px;color:var(--mut)}
+.mk .scope span{padding:3px 9px;border-radius:5px}
+.mk .scope span.on{background:var(--sel);color:var(--fg);font-weight:600}
+.mk .scope small{font-size:11.5px;color:var(--ter);margin-left:3px}
+.mk .list{flex:1;overflow:hidden;padding:0 8px}
+.mk .grp{display:flex;justify-content:space-between;font-size:12px;color:var(--ter);padding:12px 10px 4px}
+.mk .row{position:relative;display:flex;gap:10px;padding:7px 10px;border-radius:6px;align-items:flex-start}
+.mk .row .tt{flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--fg)}
+.mk .row .mt{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ter);white-space:nowrap;padding-top:1px}
+.mk .row .bdg{font-size:10.5px;font-weight:600;color:var(--mut);background:var(--chip);border-radius:3px;padding:0 4px}
+.mk .row .st{color:var(--star)}
+.mk .row.on{background:var(--sel)}
+.mk .row.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--pri)}
+.mk .row .cp{width:24px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--fg);background:var(--chip)}
+.mk .row.cmp{padding:5px 10px}.mk .row.cmp .tt{-webkit-line-clamp:1;font-size:13.5px}
+.mk .hit{display:block;font-size:12.5px;line-height:17px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk mark{background:var(--hl);color:inherit;border-radius:2px;padding:0 1px}
+.mk .coll{height:40px;flex:none;border-top:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:0 18px;color:var(--mut);font-size:13.5px}
+.mk .main{flex:1;display:flex;min-height:0;position:relative;background:var(--bg);border-top-left-radius:10px;box-shadow:inset 1px 1px 0 var(--bd)}
+.mk .rd{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative}
+.mk .btn{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:6px;font-size:13.5px;font-weight:600;white-space:nowrap;flex:none}
+.mk .btn.pri{background:var(--pri);color:var(--prifg);padding:0 10px 0 12px}
+.mk .btn.pri .dd{border-left:1px solid color-mix(in srgb,var(--prifg) 30%,transparent);margin-left:4px;padding-left:6px;display:flex}
+.mk .btn.pri.ok{background:var(--ok);color:#fff}
+.mk .btn.gh{background:var(--chip);color:var(--fg)}
+.mk .btn.sm{height:28px;font-size:13px}
+.mk .ic{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);border-radius:6px;flex:none}
+.mk .tx{height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 8px;color:var(--mut);font-size:13px;border-radius:6px;white-space:nowrap;flex:none}
+.mk .tx.on{background:var(--sel);color:var(--fg)}
+.mk .sg{display:inline-flex;background:var(--chip);border-radius:6px;padding:2px;flex:none}
+.mk .sg span{height:26px;display:flex;align-items:center;padding:0 10px;font-size:12.5px;color:var(--mut);border-radius:5px}
+.mk .sg span.on{background:var(--bg);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0/.18)}
+.mk .cap{font-size:12.5px;color:var(--ter);display:flex;gap:12px;flex-wrap:wrap;white-space:nowrap}
+.mk .cap b{font-weight:400;color:var(--mut)}
+.mk .sp{flex:1}
+.mk .vr{width:1px;height:18px;background:var(--bd);margin:0 4px;flex:none}
+.mk .ftabs{display:flex;align-items:stretch;gap:2px;height:100%}
+.mk .ft{display:flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;color:var(--mut);white-space:nowrap;border-bottom:2px solid transparent}
+.mk .ft.on{color:var(--fg);border-bottom-color:var(--pri);font-weight:600}
+.mk .ft small{font-size:11.5px;color:var(--ter);font-weight:400}
+.mk .raw{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--rd);font:inherit;tab-size:4}
+.mk .raw.nw{white-space:pre;overflow:hidden}
+.mk .mono{font-family:"Cascadia Code","Cascadia Mono",Consolas,monospace!important}
+.mk .md{color:var(--rd)}
+.mk .md h1{font-size:1.45em;line-height:1.3;margin:0 0 .6em;font-weight:600}
+.mk .md h2{font-size:1.15em;line-height:1.3;margin:1.3em 0 .4em;font-weight:600}
+.mk .md p,.mk .md ul,.mk .md ol,.mk .md pre{margin:0 0 .75em}
+.mk .md ul,.mk .md ol{padding-left:1.5em}.mk .md ul ul{margin:.2em 0 0}
+.mk .md li+li{margin-top:.2em}
+.mk .md pre{background:var(--code);border:1px solid var(--bd);border-radius:6px;padding:10px 12px;font:13px/20px "Cascadia Code",Consolas,monospace;white-space:pre}
+.mk .md strong{font-weight:600}
+.mk .cd{display:flex;font:13px/20px "Cascadia Code","Cascadia Mono",Consolas,monospace;background:var(--code);flex:1;min-height:0;overflow:hidden}
+.mk .gut{flex:none;text-align:right;color:var(--ter);padding:10px 8px 0 0;user-select:none;opacity:.8}
+.mk .fold{flex:none;width:14px;color:var(--ter);padding-top:10px}
+.mk .src{flex:1;padding:10px 0 0 6px;white-space:pre;overflow:hidden;color:var(--fg)}
+.mk .k{color:var(--kw)}.mk .s{color:var(--str)}.mk .c{color:var(--com);font-style:italic}.mk .n{color:var(--num)}.mk .y{color:var(--ty)}
+.mk .aside{flex:none;background:var(--pn);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.mk .ahd{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;border-bottom:1px solid var(--bd)}
+.mk .cm{padding:14px 16px;border-top:1px solid var(--bd)}
+.mk .cm:first-child{border-top:0}
+.mk .cmh{display:flex;align-items:center;gap:8px;font-size:13px}
+.mk .cmh .ava{width:24px;height:24px;border-radius:50%;flex:none;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;color:#fff}
+.mk .cmh time{color:var(--ter);font-size:12px}
+.mk .cmh .ci{margin-left:auto;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:5px;color:var(--ter)}
+.mk .cmh .ci.hov{background:var(--chip);color:var(--fg)}
+.mk .cmb{margin:6px 0 0 32px;font-size:14px;line-height:21px;color:var(--rd)}
+.mk .comp{margin:12px 16px;border:1px solid var(--bd);border-radius:6px;height:64px;padding:8px 10px;color:var(--ter);font-size:13.5px;background:var(--bg)}
+.mk .foot{font-size:12px;color:var(--ter);padding:0 16px 12px}
+.mk .rev{padding:10px 16px;border-top:1px solid var(--bd);font-size:13.5px}
+.mk .rev .rh{display:flex;gap:8px;align-items:center}
+.mk .rev .add{color:var(--ok);font:12px Consolas,monospace;margin-left:auto}.mk .rev .del{color:#d4554a;font:12px Consolas,monospace}
+.mk .rev .rf{margin:8px 0 0 22px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);overflow:hidden}
+.mk .rev .rfh{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;font-size:12.5px;border-bottom:1px solid var(--bd)}
+.mk .rev .dl{font:12px/18px Consolas,monospace;padding:0 10px;white-space:pre;overflow:hidden}
+.mk .dl.a{background:color-mix(in srgb,var(--ok) 14%,transparent)}.mk .dl.d{background:color-mix(in srgb,#d4554a 14%,transparent)}
+.mk .toast{position:absolute;right:20px;bottom:18px;background:var(--fg);color:var(--bg);font-size:13px;padding:8px 12px;border-radius:6px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 14px rgb(0 0 0/.25)}
+.mk .fade{position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(transparent,var(--bg))}
+.mk .anno{position:absolute;border:1.5px dashed #ff5c39;border-radius:4px;pointer-events:none}
+.mk .anno span{position:absolute;top:-22px;left:-1px;background:#ff5c39;color:#fff;font:600 12px/18px system-ui,sans-serif;padding:1px 6px;border-radius:3px;white-space:nowrap}
+</style>
+
+<section class="band">
+ <div class="wrap">
+  <h1>GistDock workspace refinement</h1>
+  <p class="lead">Version 1.2.0 fixed the clutter but turned the reader into an article page. Three refinements below keep the sidebar and tabs, and give the content area back to the snippet: a left-aligned, full-width workspace with clear Raw, Preview and Code modes.</p>
+  <p class="verdict"><b>Recommendation: B, fixed header.</b> Title, caption and one file bar with the view switch and Copy stay pinned at the top of the reader. The text is left-aligned and uses the full width, starting 28 px from the edge. Prompts and plain text open in Raw by default. C is the same design at Compact density, so it reuses the existing Rows setting. No new dependencies and no backend changes.</p>
+  <p class="note">Every gist title, prompt, comment and name in the mock is invented sample content; none of the owner's gists appear on this page.</p>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>The mock, at true pixel size</h2>
+  <p>Change the design, view, side panel, window width and theme. The 1.2 option is the current installed app, redrawn with sample data. Turn on <i>Scrolled</i> to see what stays on screen in a long gist.</p>
+  <div class="controls" id="controls"></div>
+  <div class="stage" id="stage" role="img" aria-label="Mock of the GistDock window"></div>
+  <p class="caption" id="cap"></p>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Same gist, four layouts, at 1320 × 840</h2>
+  <p>The same sample prompt in Raw, in dark mode, at the most common laptop size. Orange outlines show the text area.</p>
+  <div class="grid4" id="grid4"></div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Why 1.2 reads like a blog</h2>
+  <p>Measured on the installed 1.2.0 app with the owner's real library at 1920 × 1000, and confirmed in <code>src/components/workspace/GistViewer.tsx</code> and <code>src/features/GistTab.tsx</code>.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Cause</th><th>What it does</th><th>Where</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Cause">Centred fixed column</td><td data-l="What">The reader area is 1600 px wide; the column is 760 px (680 text + 2 × 40 padding) and centred, leaving about 420 px empty on each side. Over half the reader is blank.</td><td data-l="Where"><code>ReaderColumn</code>: <code>mx-auto</code>, <code>READING_WIDTHS.comfortable = 680</code></td></tr>
+    <tr><td data-l="Cause">Header inside the column</td><td data-l="What">Title, caption and toolbar are children of the same column, so they are also 680 px wide and centred. The toolbar wraps early and floats in the middle of the screen.</td><td data-l="Where"><code>GistViewer</code> renders <code>{head}</code> inside <code>ReaderColumn</code></td></tr>
+    <tr><td data-l="Cause">Header scrolls away</td><td data-l="What">In Reading view the whole page scrolls as one document, so Copy, the view switch and Comments leave the screen after the first screenful. Code view already keeps the header fixed, so the two views behave differently.</td><td data-l="Where"><code>data-reader-scroll</code> wraps head + text</td></tr>
+    <tr><td data-l="Cause">Article typography</td><td data-l="What">Plain text is 17/28 px proportional (code size + 4). Each blank line in a prompt adds 28 px, so paragraphs sit 56 px apart. About 14 paragraphs fit on a 1000 px screen.</td><td data-l="Where"><code>.reading-text</code> in <code>src/index.css</code></td></tr>
+    <tr><td data-l="Cause">No raw Markdown</td><td data-l="What">A <code>.md</code> prompt can only be seen rendered (Reading) or as code with line numbers. The text you actually copy is never shown plainly. The internal <code>raw</code> mode exists but is turned into <code>preview</code> for Markdown and plain text.</td><td data-l="Where"><code>if (readable &amp;&amp; mode === "raw") mode = "preview"</code></td></tr>
+    <tr><td data-l="Cause">Code view centred too</td><td data-l="What">Code is capped at 940 px and centred, so long lines wrap or scroll while 600 px of the reader stays empty at 1920.</td><td data-l="Where"><code>CODE_MIN_WIDTH = 860</code></td></tr>
+    <tr><td data-l="Cause">No find in Reading</td><td data-l="What">Ctrl+F only works in Code view; in Reading view the menu item is hidden.</td><td data-l="Where"><code>inEditor &amp;&amp; Find in file</code></td></tr>
+    <tr><td data-l="Cause">Tabs cut titles</td><td data-l="What">6 of 8 open tabs truncate long titles at 232 px, including the active one.</td><td data-l="Where"><code>Chrome.tsx</code> tab widths</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>What other snippet managers do: content runs full width; only prose gets a width limit, and you can turn it off</h2>
+  <p>From the source code of Lepton, Gisto 2 and massCode, the live markup of gist.github.com and the docs of SnippetsLab, Obsidian, VS Code and Raycast (December 2026). Where something could not be checked it says "not verified".</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>App</th><th>Content width</th><th>Raw / rendered / code</th><th>Copy</th><th>Multiple files, open items</th></tr></thead>
+   <tbody>
+    <tr><td data-l="App"><b>GistDock 1.2</b></td><td data-l="Width">Centred 680 px column; code 860 px</td><td data-l="Modes">Reading / Code; no raw Markdown</td><td data-l="Copy">Large button, scrolls away in Reading</td><td data-l="Files">File tabs; Chrome-style gist tabs</td></tr>
+    <tr><td data-l="App">Lepton</td><td data-l="Width">Full width; code padding 12–15 px, Markdown 30 px; Immersive mode hides panels</td><td data-l="Modes">Markdown always rendered; Raw opens a modal</td><td data-l="Copy">Per-file Share · Raw · Copy, notification</td><td data-l="Files">Stacked, collapsible; one gist at a time</td></tr>
+    <tr><td data-l="App">Gisto 2</td><td data-l="Width">Full width, 16 px padding; fullscreen toggle</td><td data-l="Modes">Read-only Monaco; eye / code toggle per file; default set in settings</td><td data-l="Copy">Whole file hidden in ⋮ menu; code blocks get a 2 s green check</td><td data-l="Files">Stacked cards; one at a time</td></tr>
+    <tr><td data-l="App">massCode</td><td data-l="Width">Snippets full width; Notes 700 px centred, can be turned off, never in Raw</td><td data-l="Modes">Raw · Live preview · Preview for notes; CodeMirror for code</td><td data-l="Copy">Shortcut or menu; one toast that doesn't stack</td><td data-l="Files">Fragment tabs; always editable</td></tr>
+    <tr><td data-l="App">SnippetsLab</td><td data-l="Width">Not verified</td><td data-l="Modes">Side-by-side Markdown preview with scroll sync</td><td data-l="Copy">Menu-bar assistant copies or inserts</td><td data-l="Files">Fragment tabs; fuzzy search</td></tr>
+    <tr><td data-l="App">gist.github.com</td><td data-l="Width">1012 px page container (web page width, not a text column)</td><td data-l="Modes">Markdown rendered; Raw link opens a new page</td><td data-l="Copy">Raw button per file; copy only on code blocks (logged out)</td><td data-l="Files">Stacked file boxes; comments below</td></tr>
+    <tr><td data-l="App">Obsidian</td><td data-l="Width">"Readable line length" toggle in Settings</td><td data-l="Modes">Source · Live preview · Reading</td><td data-l="Copy">—</td><td data-l="Files">Tabs</td></tr>
+    <tr><td data-l="App">VS Code preview</td><td data-l="Width">Full width, 26 px padding, no max width</td><td data-l="Modes">Source and preview side by side</td><td data-l="Copy">—</td><td data-l="Files">Tabs</td></tr>
+   </tbody>
+  </table></div>
+  <h3>Patterns worth taking</h3>
+  <ul>
+   <li><b>Snippets are left-aligned and full width with 16–30 px padding</b> in every snippet view measured. None centres code or raw text in a narrow column.</li>
+   <li><b>A width limit belongs to prose and is a choice.</b> massCode limits Notes but never Raw; Obsidian's readable line length is a setting. GistDock keeps its width options for Preview only.</li>
+   <li><b>A compact per-file header</b> with the filename on the left and actions on the right (Lepton, Gisto, GitHub). B makes this the file bar.</li>
+   <li><b>A real view switch</b>: massCode's Raw / Live preview / Preview and Gisto's per-file toggle with a default in Settings. Raw shown in place, not in a modal or a new page.</li>
+   <li><b>Short local copy feedback</b>: a green check for about 2 s (Gisto, GitHub), one toast that doesn't stack (massCode).</li>
+   <li><b>Viewing is the default and editing a deliberate step</b> in the gist clients. GistDock already works this way.</li>
+  </ul>
+  <h3>Patterns to avoid</h3>
+  <ul>
+   <li>Whole-file Copy hidden in an overflow menu (Gisto).</li>
+   <li>Raw only in a modal or separate page (Lepton, GitHub).</li>
+   <li>A prose width limit on code or raw text (GistDock 1.2).</li>
+  </ul>
+  <p class="note">None of the apps checked keep their file header on screen while scrolling, so B's pinned header is GistDock's own addition. It follows from the copy-first workflow: in a 6 KB prompt the Copy button should not depend on scroll position.</p>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Three viewing modes, one rule: the view never changes the content</h2>
+  <p>Each mode reuses a renderer the app already has. Copy always uses the stored file bytes, whatever is on screen, exactly as today.</p>
+  <div class="cols">
+   <div class="panel"><h3>Raw</h3><p>The file exactly as stored: no Markdown rendering, no highlighting, no line numbers. Every space, tab, blank line and line break is kept. Soft wrap is on by default and can be turned off. Proportional font by default, with a one-click switch to monospace. Find (Ctrl+F) works.</p><p class="note">Built on the existing plain CodeMirror path (<code>mode: "raw"</code>, <code>plain</code>). That brings search, selection copy, scroll restore and smooth handling of large files with no new component.</p></div>
+   <div class="panel"><h3>Preview</h3><p>Rendered Markdown for comfortable reading: headings, lists, tables, code blocks. Offered only for Markdown files. It keeps the reading-width choice (Narrow, Comfortable, Wide, Full), now left-aligned under the header, and the serif option.</p><p class="note">Existing <code>Markdown</code> component and <code>.reading</code> styles; only the column alignment and the header placement change.</p></div>
+   <div class="panel"><h3>Code</h3><p>Syntax highlighting, line numbers, folding, find, the JSON <i>Formatted</i> view and editor themes, unchanged. Now uses the full reader width instead of a centred 940 px column.</p><p class="note">Existing CodeMirror view; only the width cap is removed.</p></div>
+  </div>
+  <h3>Default view per file type (configurable in Settings → Reading)</h3>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>File</th><th>Opens in</th><th>Switch offers</th><th>Setting</th></tr></thead>
+   <tbody>
+    <tr><td data-l="File">Plain text (<code>.txt</code>, no extension)</td><td data-l="Opens in">Raw</td><td data-l="Offers">Raw · Code</td><td data-l="Setting">fixed</td></tr>
+    <tr><td data-l="File">Markdown (<code>.md</code>)</td><td data-l="Opens in">Raw</td><td data-l="Offers">Raw · Preview · Code</td><td data-l="Setting"><i>Open Markdown files in</i>: Raw or Preview</td></tr>
+    <tr><td data-l="File">Code and config</td><td data-l="Opens in">Code</td><td data-l="Offers">Raw · Code (+ Formatted for JSON)</td><td data-l="Setting">fixed</td></tr>
+    <tr><td data-l="File">Opened from a content match in search</td><td data-l="Opens in">The file's default view, scrolled to the match and highlighted</td><td data-l="Offers">as above</td><td data-l="Setting">—</td></tr>
+   </tbody>
+  </table></div>
+  <p class="note">A mode you pick for a file is remembered per tab, as today. No automatic detection of "prompt-like" Markdown: guessing would make two similar files open differently.</p>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>The three alternatives</h2>
+  <div class="cols">
+   <div class="panel"><h3>A · Fluid page</h3><p>Smallest step from 1.2. The same header (title 22 px, caption, toolbar), now left-aligned and full width. The text follows the window width. The page still scrolls as one document; a slim bar with the title and Copy slides in once the header scrolls away.</p><p><b>For</b>: least code, familiar. <b>Against</b>: the toolbar still leaves the screen; a sticky bar that appears and disappears is a second header to learn.</p></div>
+   <div class="panel" style="border-color:var(--brick)"><h3>B · Fixed header <span class="tag rec">Recommended</span></h3><p>The header is pinned: title (19 px, two lines at most), caption, then one file bar with the file tabs on the left and the view switch, wrap, font, Edit and Copy on the right. This works like GitHub's per-file header. Only the text scrolls. Single-file and multi-file gists look the same; Copy always copies the file you're looking at, and its menu still offers all files.</p><p><b>For</b>: Copy never leaves the screen; Raw, Preview and Code behave the same; the header no longer depends on the text width. <b>Against</b>: moves Copy from the left of the toolbar to the right of the file bar, so muscle memory needs a day.</p></div>
+   <div class="panel"><h3>C · Dense</h3><p>B in one row: title, caption and all actions on a single 44 px bar, compact one-line sidebar rows and monospace 13 px Raw text. The most text on screen.</p><p><b>For</b>: power use, small laptops. <b>Against</b>: closest to the IDE feel you rejected; titles truncate to one line. Best offered as the existing <i>Compact</i> density, not as the default.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Measured differences, at 1920 × 1000 and 1320 × 840</h2>
+  <p class="note">Measured from the mock (same sidebar 320 px, same sample prompt). Rows are full lines of Raw text visible without scrolling.</p>
+  <div class="scroll"><table>
+   <thead><tr><th></th><th>1.2 now</th><th>A · Fluid</th><th>B · Fixed header</th><th>C · Dense</th></tr></thead>
+   <tbody id="metrics"></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Daily workflow: find, open, inspect, copy, switch</h2>
+  <ul>
+   <li><b>Copy stays put.</b> In B the Copy button is always top-right of the text, in every mode and at every scroll position. Ctrl+Enter (row) and Ctrl+Shift+C keep working. Feedback: the button turns green with "Copied" for 1.4 s and the file bar briefly shows the byte count, for example "6,214 bytes copied".</li>
+   <li><b>Selected text.</b> Raw now runs on CodeMirror, so the existing "Copy selected text" button and Ctrl+C work in Raw as they do in Code.</li>
+   <li><b>Comments.</b> Each comment gets a Copy button in its header (today it is in a ⋯ menu). History already has "Copy this version" per file; unchanged.</li>
+   <li><b>Search.</b> Opening a content match keeps the file's normal view (Raw for prompts) and highlights the match, instead of forcing Code view. Ctrl+F works in Raw.</li>
+   <li><b>Tabs.</b> The active tab widens to show its full title, up to 320 px; the others stay 132–232 px. Tooltips and accessible names keep the full title.</li>
+   <li><b>Switching.</b> No change: sidebar click, Ctrl+Tab, Ctrl+K, preview tabs. The fixed header means the new gist's Copy is in the same place as the last one's.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Affected components and risk</h2>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>File</th><th>Change</th><th>Possible regression and how to catch it</th></tr></thead>
+   <tbody>
+    <tr><td data-l="File"><code>GistViewer.tsx</code></td><td data-l="Change">Three modes; Raw for all text files via the plain CodeMirror path; <code>ReaderColumn</code> left-aligned, width cap only on Preview text; one fixed header + file bar layout for every mode</td><td data-l="Risk">Scroll position saved per mode could restore to the wrong place → existing scroll-restore UI tests extended to Raw. Large files in Raw → CodeMirror already virtualizes.</td></tr>
+    <tr><td data-l="File"><code>GistTab.tsx</code></td><td data-l="Change">Header: title 19/26, caption, actions on the title row; Copy and Edit move into the file bar</td><td data-l="Risk">Details panel and "in place" mode, Esc, focus return → existing 1.2 tests unchanged, plus new header-position checks.</td></tr>
+    <tr><td data-l="File"><code>CodeMirror.tsx</code></td><td data-l="Change">Plain mode can use the proportional UI font and comfortable padding</td><td data-l="Risk">Selection copy turns CRLF into LF (true in Code view today) → documented; whole-file Copy still uses stored bytes.</td></tr>
+    <tr><td data-l="File"><code>index.css</code></td><td data-l="Change">Raw type 15/24 (code size + 2); Preview body 15/24; reading width left-aligned</td><td data-l="Risk">Contrast/size → axe scans in both themes.</td></tr>
+    <tr><td data-l="File"><code>Settings.tsx</code>, <code>settings.ts</code>, <code>types.ts</code></td><td data-l="Change"><i>Open Markdown files in</i> (Raw), <i>Raw font</i> (replaces <i>Monospace for plain text</i>), <i>Wrap Raw text</i> (on), <i>Preview width</i> (existing setting, default Wide 860)</td><td data-l="Risk">One-time migration <code>uiLayout: 3</code> maps <code>readingMono</code> to the Raw font; tabs saved with <code>preview</code> on a plain-text file reopen in Raw.</td></tr>
+    <tr><td data-l="File"><code>CommentsPanel.tsx</code></td><td data-l="Change">Copy button per comment</td><td data-l="Risk">Must copy <code>comment.body</code> exactly → byte-exact unit/UI test.</td></tr>
+    <tr><td data-l="File"><code>TabStrip.tsx</code>, <code>Chrome.tsx</code></td><td data-l="Change">Active tab up to 320 px</td><td data-l="Risk">Overflow and the ⌄ count → existing tab tests at 1100 px.</td></tr>
+    <tr><td data-l="File">e2e tests</td><td data-l="Change">"Reading" label becomes Raw/Preview; 680 px centred-column assertions replaced</td><td data-l="Risk">—</td></tr>
+   </tbody>
+  </table></div>
+  <p class="note">Unchanged: sidebar, filtering, Chrome-style tabs, the details-panel rule (640 px), editing and drafts, history, collections, shortcuts, GitHub integration, database, sync, the Rust backend.</p>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Implementation and testing plan (after approval)</h2>
+  <ol>
+   <li><b>Batch 1, modes.</b> Raw / Preview / Code in <code>GistViewer</code>, defaults per file type, new settings and the <code>uiLayout: 3</code> migration. Unit tests for defaults and migration.</li>
+   <li><b>Batch 2, layout.</b> Fixed header and file bar, left-aligned workspace, Preview width cap, Copy in the file bar, comment Copy, active-tab width.</li>
+   <li><b>Batch 3, tests.</b> UI tests: Raw shows the file text character for character (CRLF, tabs, trailing spaces, Unicode); Copy is byte-exact in every mode; Copy stays visible after scrolling; header width is independent of Preview width; layout at 1100, 1320, 1920 in both themes; axe scans. Then native WebView2 tests.</li>
+   <li><b>Batch 4, one build.</b> Back up app data with PowerShell and <code>VACUUM INTO</code>, version 1.3.0, build once, install, screenshots in <code>%TEMP%\GistDock-UI-Review\</code>, update the docs.</li>
+  </ol>
+  <h3>Decisions for you</h3>
+  <ol>
+   <li>Approve B as the layout (with C as Compact), or choose A or C.</li>
+   <li>Markdown default: Raw (proposed) or Preview.</li>
+   <li>Raw text width: full width (proposed). At 1920 px a long paragraph runs to about 200 characters per line; the Preview widths can be offered for Raw too if that feels long.</li>
+   <li>Preview width default: Wide 860, left-aligned (proposed), or Comfortable 680.</li>
+  </ol>
+ </div>
+</section>
+
+<script>
+{
+const S={design:'B',view:'raw',panel:'none',w:1320,theme:'dark',scrolled:false,copied:false,actual:false};
+const HGT={1100:760,1320:840,1920:1000};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',book:'<path d="M6 3h12v18l-6-4-6 4z"/>',cmt:'<path d="M4 5h16v11H9l-5 4z"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',chev:'<path d="M6 9l6 6 6-6"/>',wrap:'<path d="M3 6h18M3 12h15a3 3 0 0 1 0 6h-4m2-2-2 2 2 2M3 18h7"/>',srch:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',sld:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',side:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',lt:'<path d="M15 18l-6-6 6-6"/>',rt:'<path d="M9 18l6-6-6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',lib:'<path d="M4 4v16M9 4v16M14 5l5 15"/>',file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',fcode:'<path d="M6 3h8l4 4v14H6z"/><path d="M10 12l-2 2 2 2M14 12l2 2-2 2"/>',folder:'<path d="M3 6h6l2 2h10v11H3z"/>',ok:'<path d="M5 12l5 5L20 7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',back:'<path d="M19 12H5M11 18l-6-6 6-6"/>',aa:'<path d="M3 18l5-12 5 12M5 14h6M15 18v-5a2.5 2.5 0 0 1 5 0v5M15 15h5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 8h0"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
+const I=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+const PROMPT=`# Release notes writer — full prompt
+
+You are a technical writer preparing release notes for a Windows desktop application. Write for everyday users first and administrators second. Keep the tone calm, specific and free of marketing language.
+
+## Inputs you will receive
+
+1. A list of merged pull requests with titles, labels and short descriptions.
+2. The previous release notes, so you can match their structure.
+3. Known issues that are still open.
+
+## What to produce
+
+- A two-sentence summary of the release.
+- Sections in this order: New, Improved, Fixed, Known issues.
+- One line per change, starting with a verb in the past tense.
+    - Mention the setting or menu path when a change is visible in the UI.
+    - Leave out internal refactors, test changes and dependency bumps.
+- A short "Upgrading" note only when users must do something.
+
+IMPORTANT — DO NOT INVENT FEATURES.
+If a pull request description is unclear, list it under "Needs clarification" at the end instead of guessing what it does.
+
+## Format
+
+~~~text
+Version 2.4.0 — 12 March
+Summary: …
+New
+- Added …
+~~~
+
+## Style rules
+
+- Use "you" for the reader. Never "the user".
+- Spell out keyboard shortcuts: Ctrl+Shift+F, not ^⇧F.
+- Dates as "12 March", not 03/12.
+- Keep every line under 120 characters.
+- Group fixes by area (Editor, Sync, Settings) when there are more than five.
+
+## Before you answer
+
+Check that every change in your notes maps to at least one pull request, and that nothing from the known-issues list appears under Fixed. If the list of pull requests is empty, say so in one sentence and stop.
+
+## Example of a good line
+
+- Fixed: the Settings window no longer opens off-screen after you disconnect a second monitor.
+
+## Example of a bad line
+
+- Various stability improvements and bug fixes.`;
+
+const CODE=`// Retries a fetch with exponential backoff and jitter.
+// Safe for idempotent requests only (GET, HEAD, PUT with the same body).
+
+export interface RetryOptions {
+  retries?: number;        // attempts after the first, default 3
+  baseDelayMs?: number;    // first wait, default 300 ms
+  maxDelayMs?: number;     // cap for a single wait, default 5 s
+  retryOn?: (res: Response) => boolean;
+  signal?: AbortSignal;
+}
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(t);
+      reject(signal.reason);
+    }, { once: true });
+  });
+
+export async function fetchWithRetry(url: string, init: RequestInit = {}, opts: RetryOptions = {}): Promise<Response> {
+  const { retries = 3, baseDelayMs = 300, maxDelayMs = 5000, signal } = opts;
+  const retryOn = opts.retryOn ?? ((res) => res.status === 429 || res.status >= 500);
+  let attempt = 0;
+
+  for (;;) {
+    try {
+      const res = await fetch(url, { ...init, signal });
+      if (!retryOn(res) || attempt >= retries) return res;
+      const retryAfter = Number(res.headers.get("Retry-After"));
+      const wait = Number.isFinite(retryAfter) && retryAfter > 0
+        ? retryAfter * 1000
+        : Math.min(maxDelayMs, baseDelayMs * 2 ** attempt);
+      await sleep(wait * (0.8 + Math.random() * 0.4), signal);
+    } catch (err) {
+      if (signal?.aborted || attempt >= retries) throw err;
+      await sleep(Math.min(maxDelayMs, baseDelayMs * 2 ** attempt), signal);
+    }
+    attempt++;
+  }
+}
+
+// Example
+// const res = await fetchWithRetry("https://api.example.com/items", {}, { retries: 5 });`;
+
+const ROWS=[
+['Release notes writer — full prompt','Dec 1','MD',1,0],['fetchWithRetry helper','Nov 30','TS',0,0],['SUPPORT REPLY TEMPLATES — BILLING AND REFUNDS','Nov 29','',0,0],
+['Weekly status report prompt','Nov 26','',1,1],['PowerShell: clean temp folders safely','Nov 24','PS1',0,1],['Commit message style guide','Nov 21','MD',0,1],['ONBOARDING CHECKLIST FOR NEW CONTRACTORS','Nov 20','',0,1],['Meeting notes → action items extractor','Nov 18','',0,1],['SQL: monthly active users by plan','Nov 15','SQL',0,1],['Accessibility audit prompt (WCAG 2.2)','Nov 13','MD',1,1],['Landing page copy critique — tone, clarity and structure','Nov 12','',0,1],['nginx reverse proxy with TLS','Nov 10','CONF',0,1],['Bug report triage assistant','Nov 8','',0,1],['Translate UI strings, keep placeholders intact','Nov 6','',0,1],['Docker compose: postgres + adminer','Nov 5','YML',0,1],['Product description rewriter — e-commerce','Nov 3','',0,1],['Code review checklist for pull requests','Nov 2','MD',0,1],
+['Python: rename photos by EXIF date','Oct 30','PY',0,2],['INTERVIEW QUESTIONS — SENIOR FRONTEND ENGINEER','Oct 27','',0,2],['Regex cheatsheet','Oct 22','MD',1,2],['Customer survey summary prompt','Oct 19','',0,2],['Git aliases','Oct 14','',0,2],['Explain this error like I am new to the codebase','Oct 9','',0,2],['Bash: back up a folder to a dated zip','Oct 3','SH',0,2],['UX writing guidelines — buttons, errors, empty states','Sep 28','MD',0,2],['Data cleaning checklist','Sep 20','',0,2],['Email: polite follow-up after no reply','Sep 12','',0,2],['GitHub Actions: lint and test on push','Sep 4','YML',0,2]];
+const GROUPS=[['This week',3],['This month',14],['This year',41],['Older',66]];
+const HITS=[['fetchWithRetry helper','TS','export async function fetchWith<mark>Retry</mark>(url: string, init…'],['Bug report triage assistant','','…ask whether the user could <mark>retry</mark> the action and what changed…'],['nginx reverse proxy with TLS','CONF','proxy_next_upstream error timeout; # <mark>retry</mark> on the next server'],['GitHub Actions: lint and test on push','YML','…uses: nick-fields/<mark>retry</mark>@v3 with max_attempts: 3'],['Email: polite follow-up after no reply','','…happy to <mark>retry</mark> the call at a time that suits you…'],['Python: rename photos by EXIF date','PY','for attempt in range(3):  # <mark>retry</mark> locked files'],['Release notes writer — full prompt','MD','…Fixed: sync now <mark>retries</mark> after the network returns…'],['SQL: monthly active users by plan','SQL','-- <mark>retry</mark>-safe: the query is read-only']];
+const TABS=['Release notes writer — full prompt','fetchWithRetry helper','SUPPORT REPLY TEMPLATES — BILLING AND REFUNDS','Weekly status report prompt','PowerShell: clean temp folders safely','Commit message style guide','ONBOARDING CHECKLIST FOR NEW CONTRACTORS','Accessibility audit prompt (WCAG 2.2)'];
+const COMMENTS=[['PN','Priya Nair','#7b5ea7','3 days ago','Works well with the 2.3 changelog. I added a line asking it to group fixes by area — maybe worth adding to the template?'],['YO','you','#3d6fa8','3 days ago','Good idea, added under "Style rules" in revision 6.'],['MD','Marco Duarte','#3f8a6b','yesterday','Could you share an example of the output for a release with no new features?'],['LK','Lena Kraus','#b0603a','5 hours ago','Small thing: "Keep every line under 120 characters" breaks long URLs. I wrap those in angle brackets instead.']];
+const REVS=[['Revision 7','2 days ago',4,1,1],['Revision 6','3 days ago',6,0,0],['Revision 5','last week',18,9,0],['Revision 4','Nov 20',3,3,0],['Revision 3','Nov 2',11,2,0],['Revision 2','Oct 12',2,0,0],['Created','Oct 2',41,0,0]];
+
+function mdHtml(src){
+ const L=src.split('\n');let h='',inF=false,f='',list=null,sub=false,para=[];
+ const fl=()=>{if(para.length){h+='<p>'+esc(para.join(' '))+'</p>';para=[]}};
+ const cl=()=>{if(sub){h+='</ul></li>';sub=false}if(list){h+='</'+list+'>';list=null}};
+ for(const l of L){
+  if(l.startsWith('~~~')){if(inF){h+='<pre>'+esc(f)+'</pre>';inF=false;f=''}else{fl();cl();inF=true}continue}
+  if(inF){f+=(f?'\n':'')+l;continue}
+  let m;
+  if(m=l.match(/^(#{1,2}) (.*)/)){fl();cl();h+=`<h${m[1].length}>${esc(m[2])}</h${m[1].length}>`}
+  else if(m=l.match(/^\d+\. (.*)/)){fl();if(list!=='ol'){cl();h+='<ol>';list='ol'}h+='<li>'+esc(m[1])+'</li>'}
+  else if(m=l.match(/^ {4}- (.*)/)){if(!sub){h=h.replace(/<\/li>$/,'');h+='<ul>';sub=true}h+='<li>'+esc(m[1])+'</li>'}
+  else if(m=l.match(/^- (.*)/)){fl();if(sub){h+='</ul></li>';sub=false}if(list!=='ul'){cl();h+='<ul>';list='ul'}h+='<li>'+esc(m[1])+'</li>'}
+  else if(!l.trim()){fl();cl()}
+  else if(/^[A-Z ]+—/.test(l)){fl();cl();h+='<p><strong>'+esc(l)+'</strong></p>'}
+  else para.push(l);
+ }
+ fl();cl();return h;
+}
+const MD=mdHtml(PROMPT);
+const KW=/(\/\/.*$)|("(?:[^"\\]|\\.)*")|\b(export|interface|const|new|return|async|function|await|let|for|try|catch|if|throw|void|boolean|number|string)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Z]\w*)\b/g;
+function hl(line){let o='',i=0;line.replace(KW,(m,c,s,k,n,y,p)=>{o+=esc(line.slice(i,p));o+=`<span class="${c?'c':s?'s':k?'k':n?'n':'y'}">${esc(m)}</span>`;i=p+m.length;return m});return o+esc(line.slice(i))}
+const CODEL=CODE.split('\n');
+
+function tabs(o){
+ const isCode=o.view==='code';const act=isCode?1:0;
+ let avail=o.w-96-44-56-270-44;let out='';
+ const grow=o.design==='B'||o.design==='C';
+ const widths=TABS.map((t,i)=>{if(grow&&i===act)return Math.min(320,Math.round(t.length*7.1)+52);return 232});
+ let sum=0,shown=[];
+ for(let i=0;i<TABS.length;i++){let w=widths[i];if(sum+w>avail){const rest=avail-sum;if(rest>=132){w=rest}else break}shown.push([i,w]);sum+=w}
+ if(shown.length<TABS.length){/* shrink toward 132 to fit more, like 1.2 */let n=shown.length;while(n<TABS.length){const fixed=grow?widths[act]:0;const per=(avail-fixed)/((grow?n:n+1));if(per<132)break;n++}
+  shown=[];sum=0;const fixed=grow?widths[act]:0;const others=grow?n-1:n;const per=Math.min(232,Math.floor((avail-fixed)/Math.max(1,others)));
+  for(let i=0;i<n;i++){const w=grow&&i===act?widths[act]:per;shown.push([i,w])}}
+ out+=shown.map(([i,w])=>`<div class="tab${i===act?' on':''}" style="width:${w}px">${I(i===1||i===4?'fcode':'file')}<span class="t">${esc(TABS[i])}</span></div>`).join('');
+ const more=TABS.length-shown.length;
+ return `<div class="tb"><div class="ib">${I('side')}</div><div class="ib">${I('lt')}</div><div class="ib">${I('rt')}</div><div class="tab" style="width:44px;justify-content:center">${I('lib')}</div>${out}<div class="ib" style="width:auto;padding:0 4px;font-size:12px">${I('chev')}${more?more:''}</div><div class="ib">${I('plus')}</div><div class="search">${I('srch')}Search or jump to a gist<span class="kbd">Ctrl K</span></div><div class="av"></div></div>`;
+}
+
+function sidebar(o){
+ const cmp=o.design==='C';const search=o.panel==='search';const act=o.view==='code'?'fetchWithRetry helper':'Release notes writer — full prompt';
+ let h=`<div class="fil${search?' val':''}">${I('srch')}${search?'retry':'Filter 124 gists'}<span style="margin-left:auto;display:flex">${search?I('x'):''}</span></div>`;
+ h+=`<div class="scope"><span class="on">All<small>124</small></span><span>Starred<small>9</small></span><span>Favorites</span><span>Recent</span><span style="margin-left:auto;padding:3px 2px">${I('sld')}</span></div><div class="list">`;
+ if(search){h+=`<div class="grp"><span>8 gists match “retry” · titles and content</span></div>`;
+  h+=HITS.map(([t,b,x])=>{const on=t===act;return `<div class="row${on?' on':''}"><div style="flex:1"><div class="tt" style="-webkit-line-clamp:1">${esc(t)}</div><span class="hit">${x}</span></div><div class="mt">${on?`<span class="cp">${I('copy')}</span>`:(b?`<span class="bdg">${b}</span>`:'')}</div></div>`}).join('');
+ }else{let g=-1;
+  for(const [t,d,b,st,gi] of ROWS){if(gi!==g){g=gi;h+=`<div class="grp"><span>${GROUPS[gi][0]}</span><span>${GROUPS[gi][1]}</span></div>`}
+   const on=t===act;h+=`<div class="row${cmp?' cmp':''}${on?' on':''}"><div class="tt">${esc(t)}</div><div class="mt">${st?`<span class="st">★</span>`:''}${on?`<span class="cp">${I('copy')}</span>`:`${b?`<span class="bdg">${b}</span>`:''}<span>${d}</span>`}</div></div>`}
+ }
+ return `<nav class="sb" style="width:320px">${h}</div><div class="coll">${I('folder')}Collections<span style="margin-left:auto">${I('plus')}</span></div></nav>`;
+}
+
+function copyBtn(o,label='Copy'){return o.copied?`<span class="btn pri ok">${I('ok')}Copied</span>`:`<span class="btn pri">${I('copy')}${label}<span class="dd">${I('chev')}</span></span>`}
+function viewSeg(o,labels){const isCode=o.view==='code';const opts=isCode?['raw','code']:['raw','preview','code'];if(labels==='old'){return `<span class="sg"><span class="${o.view!=='code'?'on':''}">Reading</span><span class="${o.view==='code'?'on':''}">Code</span></span>`}
+ return `<span class="sg">${opts.map(k=>`<span class="${o.view===k?'on':''}">${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}</span>`}
+function meta(o){const isCode=o.view==='code';return isCode?{title:'fetchWithRetry helper',cap:[`${I('lock')} Secret`,'Updated last week','3 files','2.9 KB','TypeScript'],file:'retry.ts',bytes:'2,947'}:{title:'Release notes writer — full prompt',cap:[`${I('lock')} Secret`,'Updated 2 days ago','prompt.md','2.4 KB','Copied 14 times'],file:'prompt.md',bytes:'2,418'}}
+function fileTabs(o,single){const isCode=o.view==='code';if(!isCode)return `<div class="ftabs"><span class="ft on">${I('file')}prompt.md <small>2.4 KB</small></span></div>`;return `<div class="ftabs">${['retry.ts','retry.test.ts','README.md'].map((f,i)=>`<span class="ft${i?'':' on'}">${I(i===2?'file':'fcode')}${f}</span>`).join('')}</div>`}
+function panelBtns(o){const c=o.panel==='comments',h=o.panel==='history';return `<span class="tx${c?' on':''}">${I('cmt')}Comments 4</span><span class="tx${h?' on':''}">${I('hist')}History</span><span class="ic">${I('more')}</span>`}
+
+/* Body text for Raw / Preview / Code. sz: font px, lh: line px. */
+function bodyText(o,{sz,lh,mono,maxw,pad,skip}){
+ const style=`font-size:${sz}px;line-height:${lh}px;`;
+ if(o.view==='code'){const st=skip?Math.round(skip/20):0;const ln=CODEL.slice(st);
+  return `<div class="cd" style="margin:0 ${pad.r}px 0 ${pad.l}px;border-radius:6px 6px 0 0;border:1px solid var(--bd);border-bottom:0"><div class="gut">${ln.map((_,i)=>i+1+st).join('<br>')}</div><div class="fold">${ln.map(l=>/[{(]\s*$/.test(l)?'⌄':'&nbsp;').join('<br>')}</div><div class="src">${ln.map(hl).join('\n')}</div></div>`}
+ const inner=o.view==='preview'?`<div class="md" style="${style}">${MD}</div>`:`<pre class="raw${mono?' mono':''}" style="${style}">${esc(PROMPT)}</pre>`;
+ return `<div style="flex:1;overflow:hidden;position:relative;padding:${pad.t}px ${pad.r}px 0 ${pad.l}px"><div class="txt" style="${maxw?`max-width:${maxw}px;`:''}margin-top:${-(skip||0)}px">${inner}</div></div>`;
+}
+
+function reader(o,W){
+ const m=meta(o);const isCode=o.view==='code';const D=o.design;const sk=o.scrolled?(isCode?340:420):0;
+ if(D==='cur'){
+  const colMax=isCode?940:760;const colW=Math.min(W,colMax);const padX=W<700?28:40;
+  const head=o.scrolled?'':`<div style="padding-top:32px"><div style="font-size:24px;line-height:32px;font-weight:600">${esc(m.title)}</div><div class="cap" style="margin:6px 0 14px">${m.cap.map(c=>`<span style="display:inline-flex;gap:4px;align-items:center">${c}</span>`).join('')}</div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:20px">${copyBtn(o)}<span class="btn gh">${I('edit')}Edit</span><span class="ic">${I('star')}</span><span class="ic">${I('book')}</span><span class="sp"></span>${viewSeg(o,'old')}${W>620?panelBtns(o):`<span class="ic">${I('more')}</span>`}</div></div>`;
+  const frow=isCode?`<div style="height:36px;border-bottom:1px solid var(--bd);display:flex;margin-bottom:8px">${fileTabs(o)}</div>`:'';
+  const txt=isCode?bodyText(o,{sz:13,lh:20,pad:{l:0,r:0,t:0},skip:sk}):`<div style="flex:1;overflow:hidden"><div style="margin-top:${o.scrolled?-sk+20:0}px"><pre class="raw" style="font-size:17px;line-height:28px">${esc(PROMPT)}</pre></div></div>`;
+  const prev=o.view==='preview'&&!isCode?`<div style="flex:1;overflow:hidden"><div class="md" style="font-size:17px;line-height:28px;margin-top:${o.scrolled?-sk+20:0}px">${MD}</div></div>`:txt;
+  return `<div class="rd"><div style="width:100%;max-width:${colMax}px;margin:0 auto;padding:0 ${padX}px;display:flex;flex-direction:column;flex:1;min-height:0" data-text>${head}${frow}${prev}</div><div class="fade"></div></div>`;
+ }
+ const pad=D==='C'?20:(W<900?24:28);
+ const prevW=o.view==='preview'?860:null;
+ if(D==='A'){
+  const head=`<div style="padding:28px ${pad+4}px 0"><div style="font-size:22px;line-height:30px;font-weight:600">${esc(m.title)}</div><div class="cap" style="margin:6px 0 12px">${m.cap.map(c=>`<span style="display:inline-flex;gap:4px;align-items:center">${c}</span>`).join('')}</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-bottom:14px;${isCode?'':'border-bottom:1px solid var(--bd)'}">${copyBtn(o)}<span class="btn gh">${I('edit')}Edit</span><span class="ic">${I('star')}</span><span class="ic">${I('book')}</span><span class="sp"></span>${viewSeg(o)}${W>700?panelBtns(o):`<span class="ic">${I('more')}</span>`}</div>${isCode?`<div style="height:36px;border-bottom:1px solid var(--bd);display:flex">${fileTabs(o)}</div>`:''}</div>`;
+  const sticky=`<div style="height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 ${pad+4}px;border-bottom:1px solid var(--bd);background:var(--bg);box-shadow:0 2px 6px rgb(0 0 0/.12)"><b style="font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.title)}</b><span class="sp"></span>${viewSeg(o)}${copyBtn(o)}</div>`;
+  return `<div class="rd">${o.scrolled?sticky:head}${bodyText(o,{sz:15,lh:24,maxw:prevW,pad:{l:pad+4,r:pad+4,t:o.scrolled?12:18},skip:sk})}</div>`;
+ }
+ if(D==='B'){
+  const head=`<div style="flex:none;padding:16px ${pad}px 0"><div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1;font-size:19px;line-height:26px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(m.title)}</div><div style="display:flex;gap:2px;align-items:center;margin-top:-2px"><span class="ic">${I('star')}</span><span class="ic">${I('book')}</span><span class="vr"></span>${W>760?panelBtns(o):`<span class="ic">${I('cmt')}</span><span class="ic">${I('hist')}</span><span class="ic">${I('more')}</span>`}</div></div><div class="cap" style="margin:3px 0 12px">${m.cap.map(c=>`<span style="display:inline-flex;gap:4px;align-items:center">${c}</span>`).join('')}</div></div>
+  <div style="flex:none;height:42px;display:flex;align-items:center;gap:6px;padding:0 ${pad-10}px 0 ${pad-10}px;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)">${fileTabs(o)}<span class="sp"></span>${o.copied?`<span style="font-size:12.5px;color:var(--ok);margin-right:6px">${m.bytes} bytes copied</span>`:''}${viewSeg(o)}<span class="ic" title="Wrap">${I('wrap')}</span>${o.view!=='code'?`<span class="ic">${I('aa')}</span>`:''}<span class="vr"></span><span class="btn gh sm">${I('edit')}Edit</span>${copyBtn(o)}</div>`;
+  return `<div class="rd">${head}${bodyText(o,{sz:15,lh:24,maxw:prevW,pad:{l:pad,r:pad,t:16},skip:sk})}</div>`;
+ }
+ // C
+ const head=`<div style="flex:none;height:46px;display:flex;align-items:center;gap:8px;padding:0 ${pad-6}px 0 ${pad}px;border-bottom:1px solid var(--bd)"><b style="font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto">${esc(m.title)}</b>${W>900?`<span class="cap" style="flex:none">${m.cap.slice(1,4).join(' · ')}</span>`:''}<span class="sp"></span>${viewSeg(o)}<span class="ic">${I('star')}</span>${W>800?`<span class="tx${o.panel==='comments'?' on':''}">${I('cmt')}4</span><span class="ic">${I('hist')}</span>`:''}<span class="ic">${I('more')}</span><span class="btn gh sm">${I('edit')}Edit</span>${copyBtn(o)}</div>${o.view==='code'?`<div style="flex:none;height:34px;display:flex;padding:0 ${pad-10}px;border-bottom:1px solid var(--bd)">${fileTabs(o)}</div>`:''}`;
+ return `<div class="rd">${head}${bodyText(o,{sz:13,lh:20,mono:o.view==='raw',maxw:prevW,pad:{l:pad,r:pad,t:12},skip:sk})}</div>`;
+}
+
+function aside(o,inPlace,W){
+ const c=o.panel==='comments';const m=meta(o);
+ const sw=`<span class="sg"><span class="${c?'on':''}">Comments 4</span><span class="${c?'':'on'}">History</span><span>Info</span></span>`;
+ let body='';
+ if(c){body=COMMENTS.map(([a,n,col,t,b],i)=>`<div class="cm"><div class="cmh"><span class="ava" style="background:${col}">${a}</span><b style="font-weight:600">${esc(n)}</b><time>${t}</time><span class="ci${i===0?' hov':''}" title="Copy comment">${I('copy')}</span></div><div class="cmb">${esc(b)}</div></div>`).join('')+`<div class="comp">Add a comment…</div><div class="foot">Comments are public on GitHub.</div>`}
+ else{body=REVS.map(([r,t,a,d,open],i)=>`<div class="rev"${i===0?' style="border-top:0"':''}><div class="rh">${I(open?'chev':'rt')}<b style="font-weight:600">${r}</b><span style="color:var(--ter);font-size:12.5px">${t}</span><span class="add">+${a}</span><span class="del">−${d}</span></div>${open?`<div class="rf"><div class="rfh">${I('file')}${m.file}<span style="margin-left:auto" class="ic" title="Copy this version">${I('copy')}</span></div><div class="dl d">- Keep every line under 100 characters.</div><div class="dl a">+ Keep every line under 120 characters.</div><div class="dl a">+ Group fixes by area (Editor, Sync, Settings) when</div><div class="dl a">+   there are more than five.</div></div>`:''}</div>`).join('')}
+ if(inPlace){return `<div class="rd" style="position:absolute;inset:0;background:var(--bg);z-index:2"><div style="height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--bd)"><span class="btn gh sm">${I('back')}Back to reader</span><b style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(m.title)}</b>${sw}</div><div style="flex:1;overflow:hidden;padding:8px ${o.design==='cur'?Math.max(20,(W-712)/2):24}px"><div style="max-width:712px">${body}</div></div></div>`}
+ return `<aside class="aside" style="width:360px"><div class="ahd">${sw}<span class="sp"></span><span class="ic">${I('x')}</span></div><div style="flex:1;overflow:hidden">${body}</div></aside>`;
+}
+
+function mock(o){
+ const H=HGT[o.w];const mainW=o.w-320;const det=o.panel==='comments'||o.panel==='history';
+ const side=det&&mainW>=1000;const inPlace=det&&!side;const rw=side?mainW-360:mainW;
+ const toast=o.copied&&o.design!=='B'?`<div class="toast">${I('ok')}Copied ${meta(o).file}</div>`:'';
+ return `<div class="mk ${o.theme==='dark'?'dk':''}" style="width:${o.w}px;height:${H}px">${tabs(o)}<div class="body">${sidebar(o)}<div class="main">${reader(o,rw)}${toast}${side?aside(o,false,rw):''}${inPlace?aside(o,true,mainW):''}</div></div></div>`;
+}
+
+/* Measure the text box and visible lines inside a rendered mock. */
+function measure(root){
+ const mk=root.querySelector('.mk');const t=root.querySelector('.raw,.md,.src');if(!t)return null;
+ const mr=mk.getBoundingClientRect(),sc=mr.width/mk.offsetWidth;const r=t.getBoundingClientRect();const rd=t.closest('.rd').getBoundingClientRect();
+ const lh=parseFloat(getComputedStyle(t).lineHeight)||20;const vis=Math.max(0,Math.floor((rd.bottom-Math.max(r.top,rd.top))/sc/lh));
+ return {left:Math.round((r.left-mr.left)/sc-320),width:Math.round(r.width/sc),right:Math.round((rd.right-r.right)/sc),lines:vis,sc,box:{x:(r.left-mr.left)/sc,y:(Math.max(r.top,rd.top)-mr.top)/sc,w:r.width/sc,h:(rd.bottom-Math.max(r.top,rd.top))/sc}};
+}
+
+function place(el,o,actual,anno){
+ const W=o.w,H=HGT[W];const cw=el.clientWidth||900;const sc=actual?1:Math.min(1,cw/W);
+ el.innerHTML=`<div style="height:${H*sc}px;width:${W*sc}px;position:relative"><div class="scaler" style="transform:scale(${sc});transform-origin:0 0;width:${W}px;height:${H}px;position:absolute">${mock(o)}</div></div>`;
+ if(anno){const m=measure(el);if(m){const d=document.createElement('div');d.className='anno';d.style.cssText=`left:${m.box.x}px;top:${m.box.y}px;width:${m.box.w}px;height:${m.box.h-4}px`;d.innerHTML=`<span>text ${m.width}px · ${m.lines} lines</span>`;el.querySelector('.mk').appendChild(d)}}
+}
+
+const CTL=[['design','Design',[['cur','1.2 now'],['A','A Fluid'],['B','B Fixed header'],['C','C Dense']]],['view','View',[['raw','Raw'],['preview','Preview'],['code','Code']]],['panel','Panel',[['none','None'],['search','Search results'],['comments','Comments'],['history','History']]],['w','Width',[[1100,'1100'],[1320,'1320'],[1920,'1920']]],['theme','Theme',[['dark','Dark'],['light','Light']]]];
+const ctlEl=document.getElementById('controls'),stage=document.getElementById('stage'),cap=document.getElementById('cap');
+function drawControls(){
+ ctlEl.innerHTML=CTL.map(([k,l,opts])=>`<div class="ctl"><span>${l}</span><div class="seg" role="group" aria-label="${l}">${opts.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${t}</button>`).join('')}</div></div>`).join('')+
+ `<div class="ctl"><label class="chk"><input type="checkbox" id="c-scr" ${S.scrolled?'checked':''}>Scrolled</label><label class="chk"><input type="checkbox" id="c-cp" ${S.copied?'checked':''}>Just copied</label><label class="chk"><input type="checkbox" id="c-act" ${S.actual?'checked':''}>Actual size</label></div>`;
+}
+const NOTES={cur:'1.2.0 as installed: centred 680 px column; header inside the column; in Reading view the header scrolls away.',A:'A: same header, left-aligned and full width; a slim sticky bar with Copy replaces it once you scroll.',B:'B: pinned header and file bar; only the text scrolls; Copy is always top-right of the text.',C:'C: one-row header, compact rows, monospace Raw; the Compact density of B.'};
+function draw(){
+ if(S.view==='preview'&&S.design==='cur'){}
+ stage.classList.toggle('actual',S.actual);
+ place(stage,S,S.actual,true);
+ const H=HGT[S.w];const det=S.panel==='comments'||S.panel==='history';const side=det&&S.w-320>=1000;
+ cap.textContent=`${NOTES[S.design]} Window ${S.w} × ${H}, sidebar 320 px${det?(side?', details beside the reader (reader keeps 640 px or more)':', details in place of the reader (Back to reader), as in 1.2'):''}.`;
+}
+ctlEl.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;S[k]=k==='w'?Number(b.dataset.v):b.dataset.v;drawControls();draw()});
+ctlEl.addEventListener('change',e=>{if(e.target.id==='c-scr')S.scrolled=e.target.checked;if(e.target.id==='c-cp')S.copied=e.target.checked;if(e.target.id==='c-act')S.actual=e.target.checked;draw()});
+
+const grid=document.getElementById('grid4');
+const GL=[['cur','1.2 now','centred 680 px column, 17/28 type'],['A','A · Fluid page','left-aligned, header scrolls'],['B','B · Fixed header','pinned header and file bar (recommended)'],['C','C · Dense','one-row header, monospace']];
+grid.innerHTML=GL.map(([d,t,s])=>`<figure><div class="stage" data-d="${d}"></div><figcaption><b>${t}</b>, ${s}</figcaption></figure>`).join('');
+function drawGrid(){grid.querySelectorAll('.stage').forEach(el=>place(el,{design:el.dataset.d,view:'raw',panel:'none',w:1320,theme:'dark'},false,true))}
+
+/* Metrics table, measured from off-screen mocks at actual size. */
+function metrics(){
+ const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-99999px;top:0;width:2000px';document.body.appendChild(tmp);
+ const rows=[];const res={};
+ for(const w of [1920,1320])for(const d of ['cur','A','B','C']){place(tmp,{design:d,view:'raw',panel:'none',w,theme:'dark'},true,false);res[d+w]=measure(tmp)}
+ place(tmp,{design:'cur',view:'code',panel:'none',w:1920,theme:'dark'},true,false);const cc=measure(tmp);
+ place(tmp,{design:'B',view:'code',panel:'none',w:1920,theme:'dark'},true,false);const bc=measure(tmp);
+ tmp.remove();
+ const r=(l,f)=>`<tr><td>${l}</td>${['cur','A','B','C'].map(d=>`<td>${f(d)}</td>`).join('')}</tr>`;
+ return r('Raw text width at 1920',d=>res[d+1920].width+' px')+r('Empty space right of the text at 1920',d=>res[d+1920].right+' px'+(d==='cur'?' (and '+res.cur1920.left+' px left)':''))+r('Raw lines visible at 1920',d=>res[d+1920].lines)+r('Raw text width at 1320',d=>res[d+1320].width+' px')+r('Raw lines visible at 1320',d=>res[d+1320].lines)+r('Copy visible after scrolling',d=>d==='cur'?'No':d==='A'?'Yes (sticky bar)':'Yes (fixed)')+r('Code width at 1920',d=>d==='cur'?cc.width+' px':d==='B'?bc.width+' px':'full')+r('Raw type',d=>d==='cur'?'17/28 sans':d==='C'?'13/20 mono':'15/24 sans');
+}
+function all(){drawControls();draw();drawGrid();try{document.getElementById('metrics').innerHTML=metrics()}catch(e){}}
+const ro=new ResizeObserver(()=>{draw();drawGrid()});
+all();ro.observe(stage.parentElement);
+}
+</script>

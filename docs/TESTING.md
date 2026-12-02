@@ -2,24 +2,40 @@
 
 ```powershell
 pnpm typecheck        # TypeScript
-pnpm test             # frontend unit tests (Vitest)            — 70 tests
+pnpm test             # frontend unit tests (Vitest)            — 78 tests
 pnpm test:rust        # backend unit + integration tests        — 66 tests (+1 opt-in live test)
-pnpm test:ui          # browser UI tests (Playwright + Edge)    — 52 tests
+pnpm test:ui          # browser UI tests (Playwright + Edge)    — 63 tests
 pnpm test:native      # real WebView2 app, isolated e2e build   — 5 checks
 pnpm test:all         # typecheck + unit + rust + ui
 ```
 
-## Latest verified results (2 December 2026, source as committed)
+## Latest verified results (2 December 2026, version 1.2.1, copy-first workspace)
 
 | Suite | Result |
 |---|---|
 | `pnpm typecheck` | Pass |
-| `pnpm test` (Vitest) | 70 / 70 passed, 4 files |
-| `pnpm test:rust` | 66 passed, 0 failed, 1 ignored (the opt-in live test) |
-| `pnpm test:ui` (Playwright + Edge) | 52 / 52 passed in 2.1 min |
-| `pnpm test:native` | Not re-run on 2 December, because no application code changed. Last run on 1 December: 5 / 5 passed. |
+| `pnpm test` (Vitest) | 78 / 78 passed, 5 files (the layout migration covers 1.2 → 1.2.1; one test of a removed dead helper went with it) |
+| `pnpm test:rust` | 66 passed, 0 failed, 1 ignored (the opt-in live test). No backend code changed. |
+| `pnpm test:ui` (Playwright + Edge) | 71 / 71 passed in 3.1 min (63 existing, 7 of them rewritten for Raw · Preview · Code and the left-aligned layout, plus 8 new) |
+| `pnpm test:native` (real WebView2, isolated e2e build) | 5 / 5 passed, 10 out of 10 consecutive runs, with the installed GistDock running at the same time (about 17 s a run). Root cause of the earlier intermittent failure and the fix: see below. |
 
-**Known test-run note:** during the "several Search tabs" UI test, the Vite dev server logs one React warning: `createRoot() on a container that has already been passed to createRoot()`. All tests pass. The warning probably comes from a test-only reload path, but it should be investigated (see [NEXT_STEPS.md](NEXT_STEPS.md)).
+**Native draft-recovery flake (root cause, fixed):** reproduced 2 times in 10 runs before the fix. The failing step was `Edit` → *Description* field visible within 5 s; the page snapshot showed the Edit button still disabled, i.e. `api.getGist(id, force)` had not returned. The e2e build points GitHub at `http://127.0.0.1:9` to simulate "offline"; on Windows a refused localhost connect takes about 2.1 s (measured), and the client retries a connect failure once after 800 ms, so the forced refresh took about 5 s before falling back to the cache. That is a test-harness artifact, not an application bug (a real offline PC fails at DNS at once, and the app falls back to the cached gist either way). Fix: requests to that endpoint fail immediately in e2e builds (`#[cfg(feature = "e2e")]` in `GitHubClient::send`), returning the same `Offline` error. No waits or retries were added to the tests. A second harness issue: when an installed GistDock is running, the test app shared its WebView2 profile, so the debugging port was ignored and the test could not attach (wrongly attributed to single-instance handling in the 1.2.0 notes); the harness now sets its own `WEBVIEW2_USER_DATA_FOLDER`.
+
+**New and rewritten UI tests (1.2.1):** Raw shows the file character for character (CRLF, tabs, trailing spaces, Unicode, Markdown syntax), with no gutter and no highlighting; wrap and monospace toggles persist across a restart; long lines scroll sideways with wrap off; Copy is byte-exact in Raw and Code and after switching views; *Copy selected text* in Raw keeps CRLF; the title and Copy stay on screen after scrolling to the end in Raw, Code and Preview; the header is left-aligned and full width and does not change with the Preview width; Preview is 860 px left-aligned with Narrow / Comfortable / Full; Code uses the full width; layout at 1100, 1320 and 1920 px in light and dark (padding 28 or 20 px, toolbar on one row, no sideways scroll, also with Comments beside a 640 px reader); multi-file gists keep file tabs in every view and the view per file; Markdown can open in Preview from Settings; a search match is selected in Raw and highlighted in Preview; one-click comment copy is exact; the active tab widens to 320 px; axe scans (with contrast) of Raw, Preview and Code in both themes. The scroll position of the Raw view survives a tab switch (regression test for the fixed editor bug).
+
+### Previous: version 1.2.0, design B
+
+| Suite | Result |
+|---|---|
+| `pnpm typecheck` | Pass |
+| `pnpm test` (Vitest) | 78 / 78 passed, 5 files (8 new: responsive rules, hysteresis, sidebar fit, drag limits, the 1.2 settings migration, the filter match line) |
+| `pnpm test:rust` | 66 passed, 0 failed, 1 ignored (the opt-in live test). No backend code changed. |
+| `pnpm test:ui` (Playwright + Edge) | 63 / 63 passed in 3.0 min (52 existing, updated where the design changed, plus 11 new) |
+| `pnpm test:native` (real WebView2, isolated e2e build) | 5 / 5 passed on the final build (first try). Earlier the same day: one run could not attach while 1.1.0 was running (shared WebView2 profile; fixed in 1.2.1), and one run failed once in the draft test (the slow simulated-offline refresh; fixed in 1.2.1). |
+
+**New UI tests (design B):** details side by side at 1920 and 1320 with a reader of at least 640 px and an unchanged sidebar; in place of the reader at 1100 with Back to reader focused, the reader `inert`, and scroll position, text selection and focus restored on Back or Esc; Esc from a non-empty comment asks first; 24 px hysteresis and composer state kept across modes; one selected sidebar row, Copy and a ring on keyboard focus, Ctrl+Enter copy, byte-exact row copy; Copy replacing the date on hover and on the open gist, full titles in accessible names and tab tooltips; no row overlap with content matches and no match line repeating the title; tabs at least 132 px and one-line Compact rows; sidebar resize limits, double-click reset and docking down to 900 px; axe scans (including contrast) of the sidebar (Comfortable and Compact), details side by side and in place, in light and dark.
+
+**Fixed test-run note:** the `createRoot()` warning seen during the "several Search tabs" test in 1.1 no longer appears (`src/main.tsx` reuses one root).
 
 **Local-only records:** some sections below cite paths under `baseline/`. They hold real account data and are kept only on the owner's machine; they are not in Git.
 
@@ -128,6 +144,46 @@ Records: `baseline/live-write-test-20261201/operations.md`. Pre-test backup: `ba
 | Fork | Not testable on your own gists: GitHub doesn't allow forking your own gist, and GistDock only offers Fork for others' gists |
 
 Bug found and fixed: after deleting a gist, Ctrl+Shift+T reopened it as an "Unavailable gist" tab. Deleted gists are now removed from the reopen history, and reopen skips gists that no longer exist. Covered by a unit test and a UI test, and verified in the installed app.
+
+## Installed 1.2.0 on the real library (2 December 2026)
+
+Installed over 1.1.0 after a PowerShell + `VACUUM INTO` backup (`baseline/pre-1.2.0-20261202/`, and `baseline/pre-1.2.0-reinstall-20261202/` before the reinstall; both `integrity_check` = ok, 105 gist rows, 0 drafts). Checked read-only over the WebView2 debugging protocol at 1920, 1320 and 1100 px, in light and dark, at 100%, 125% and 150% device scale (WebView2 `--force-device-scale-factor`, not the Windows setting). Results and screenshot list: [NEXT_STEPS.md §4.1](NEXT_STEPS.md). The app was relaunched normally afterwards, without the debugging port.
+
+## Installed 1.2.1 on the real library (2 December 2026)
+
+Installed over 1.2.0 (NSIS `/S`, per-user) after a PowerShell copy of the data folder and a `VACUUM INTO` copy: `baseline/pre-1.2.1-20261202/` (local only; `integrity_check` = ok, schema v2, 105 gist rows, 0 drafts). After installing and the screenshot session the live database was checked again: integrity ok, 105 gist rows, 0 drafts, the same open tabs (Library + 1 gist; the owner had closed the others during the 1.2.0 review, before this install). Settings: `uiLayout` 2 → 3 and `readingWidth` comfortable → wide; nothing else changed.
+
+Measured read-only over the WebView2 debugging protocol (existing tab, Comments opened with Ctrl+Alt+B and closed, theme toggled on the page only, Code view shown and switched back):
+
+| Window | Sidebar rows | Reader | Text area | Text / title left edge | Comments |
+|---|---|---|---|---|---|
+| 1920 × 1000 | 16 | 1600 px | 1544 px | 28 / 28 px | Side by side (text 1184 px) |
+| 1320 × 840 | 13 | 1000 px | 944 px | 28 / 28 px | Side by side (reader 640 px, text 600 px, padding 20 px) |
+| 1100 × 760 | 11 | 780 px | 724 px | 28 / 28 px | In place, Back to reader |
+
+The open gist is short, so scrolling it moves nothing; Copy staying visible while scrolling is covered by the UI test on a 60-step gist. Screenshots (local only, real titles): `%TEMP%\GistDock-Workspace-Review\` — `{dark,light}-{1920,1320,1100}-{reader,comments}.png`, `dark-1320-code.png`, `dark-1320-scrolled.png`, `light-1920-reader-again.png`, `measurements-scale100.json`.
+
+## v1.2.1 build artifacts (SHA-256), not released
+
+```
+46a1c7face5e8d6db54f01a3e8c118d3f997a07ee1f04f4a4eb9327864ea9c2f  GistDock_1.2.1_x64-setup.exe
+d4a34bed46a488532105c5e9ce022ee0c6295d676ec6a35f122e39a69b01d608  GistDock_1.2.1_x64_en-US.msi
+70dc663e4b8523eda3bc497efc6cda5eb9b2c056a1da5ff03e981041689267a1  gistdock.exe (as installed by the NSIS installer)
+```
+
+The `gistdock.exe` in `target/release` hashes differently because the bundler patches it per installer type (MSI last). No mock or test code in `dist`.
+
+The installed build was not rebuilt after the stabilization pass: the only later source changes are e2e-only code (not compiled into release builds), test harness settings, and removal of an unused helper and an unused CSS rule, none of which change the released app's behaviour.
+
+## v1.2.0 build artifacts (SHA-256), not released
+
+```
+472dba024f223e6af223136440838ecbabcbf998304d722ac2489d41e33e4e28  gistdock.exe                  (MSI-stamped copy in target/release)
+762f8c921b430dc3991b660be6fd358a5c96dbc25aaf1b846101114523e9f42a  GistDock_1.2.0_x64-setup.exe
+a1642e990d764b409b2dd835b51cdc8080751d9b9fee00fd57d21f68d34a8b4c  GistDock_1.2.0_x64_en-US.msi
+```
+
+The bundle was checked: no mock backend or `e2e` code in `dist/`. The installers are unsigned.
 
 ## v1.1.0 release artifacts (SHA-256), final build after the write test
 
