@@ -57,8 +57,7 @@ test.describe("tabs", () => {
   test("Ctrl+click and middle-click open background tabs; no duplicates", async ({ page }) => {
     await fresh(page);
     await openKeep(page, "g00001");
-    // From the quick library over the reader: background opens keep the reader.
-    await page.keyboard.press("Control+b");
+    // From the gist sidebar beside the reader: background opens keep the reader.
     await qrow(page, "g00004").click({ modifiers: ["Control"] });
     await qrow(page, "g00005").click({ button: "middle" });
     await expect(activeTab(page)).toContainText("Fixture gist 1");
@@ -92,11 +91,13 @@ test.describe("tabs", () => {
     await expect(activeTab(page)).toContainText("Fixture gist 1");
     await page.keyboard.press("Control+9");
     await expect(activeTab(page)).toContainText("Fixture gist 3");
-    // pin via context menu → moves to the pinned group (after the Library, icon-only)
+    // pin via context menu → moves to the pinned group (after the Library): title up to 150 px with a pin dot, no close button
     await activeTab(page).click({ button: "right" });
     await page.getByRole("menuitem", { name: "Pin tab" }).click();
     await expect(tabs(page).nth(1)).toHaveAttribute("aria-selected", "true");
-    await expect(tabs(page).nth(1).locator("span.truncate")).toHaveCount(0);
+    await expect(tabs(page).nth(1)).toContainText("Fixture gist 3");
+    expect((await tabs(page).nth(1).boundingBox())!.width).toBeLessThanOrEqual(150);
+    await expect(tabs(page).nth(1)).toHaveAccessibleName(/(pinned)/);
     await expect(tabs(page).first()).toHaveAccessibleName(/^Library/);
     // a pinned tab (and the Library) survive "close other tabs"
     await tabs(page).nth(2).click({ button: "right" });
@@ -112,9 +113,7 @@ test.describe("tabs", () => {
     await fresh(page);
     await openKeep(page, "g00004"); // two files
     await page.getByRole("tablist", { name: "Files" }).getByRole("tab", { name: /helper4/ }).click();
-    await page.keyboard.press("Control+b");
     await qrow(page, "g00007").click({ modifiers: ["Control"] });
-    await page.keyboard.press("Escape");
     await page.waitForTimeout(1200); // debounced workspace save
     await page.reload();
     await expect(tabs(page)).toHaveCount(3);
@@ -169,8 +168,7 @@ test.describe("copy", () => {
     await page.keyboard.press("Control+k");
     await page.keyboard.type("Fixture gist 3");
     await page.keyboard.press("Control+Enter");
-    // quick library row copy
-    await page.keyboard.press("Control+b");
+    // gist sidebar row copy
     await qrow(page, "g00005").hover();
     await qrow(page, "g00005").locator("[data-row-copy]").click();
     await expect.poll(async () => (await copies(page)).length).toBeGreaterThanOrEqual(6);
@@ -461,11 +459,12 @@ test.describe("library and reader (v1.3)", () => {
     await expect(page.getByRole("button", { name: "Whole word" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("Ctrl+B opens the quick library over the reader; Esc returns to the same place", async ({ page }) => {
-    await page.setViewportSize({ width: 1360, height: 640 });
+  test("narrow window: Ctrl+B opens the gist sidebar over the reader; Esc returns to the same place", async ({ page }) => {
+    // 880 px: a docked sidebar would leave the reader under 580 px, so it opens over the reader.
+    await page.setViewportSize({ width: 880, height: 640 });
     await fresh(page, "?extras=1");
     await openKeep(page, "g90003");
-    const scroller = page.locator("#tab-panel .overflow-y-auto").first();
+    const scroller = page.locator("#tab-panel .cm-scroller");
     await scroller.evaluate((el) => (el.scrollTop = 900));
     await page.waitForTimeout(600);
     const tab = await activeTab(page).getAttribute("id");
@@ -483,13 +482,12 @@ test.describe("library and reader (v1.3)", () => {
     await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(900);
   });
 
-  test("Keep library docked: a list stays beside readers; Ctrl+B hides and shows it", async ({ page }) => {
+  test("gist sidebar: beside readers by default (320 px), Ctrl+B hides and shows it, the setting turns it off", async ({ page }) => {
     await fresh(page);
-    await page.keyboard.press("Control+,");
-    await page.getByRole("switch", { name: "Keep library docked" }).click();
     await openKeep(page, "g00001");
     const docked = page.getByRole("navigation", { name: "Gist explorer" });
     await expect(docked).toBeVisible();
+    expect(Math.round((await docked.boundingBox())!.width)).toBe(320);
     await expect(page.getByRole("dialog", { name: "Quick library" })).toHaveCount(0);
     await page.keyboard.press("Control+b");
     await expect(docked).toHaveCount(0);
@@ -497,6 +495,31 @@ test.describe("library and reader (v1.3)", () => {
     await expect(docked).toBeVisible();
     await page.keyboard.press("Control+1"); // not on the Library itself
     await expect(docked).toHaveCount(0);
+    await page.keyboard.press("Control+,");
+    await page.getByRole("switch", { name: "Show gist sidebar beside the reader" }).click();
+    await page.keyboard.press("Control+2");
+    await expect(docked).toHaveCount(0);
+    await page.keyboard.press("Control+b"); // off: over the reader instead
+    await expect(page.getByRole("dialog", { name: "Quick library" })).toBeVisible();
+  });
+
+  test("gist sidebar: drag resizes within 280-520, double-click resets to 320, stays docked down to ~900 px", async ({ page }) => {
+    await fresh(page);
+    await openKeep(page, "g00001");
+    const nav = page.getByRole("navigation", { name: "Gist explorer" });
+    const edge = page.getByRole("separator", { name: "Resize gist sidebar" });
+    const box = (await edge.boundingBox())!;
+    await page.mouse.move(box.x + 2, box.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 400, box.y + 200, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => Math.round((await nav.boundingBox())!.width)).toBe(520);
+    await edge.dblclick();
+    await expect.poll(async () => Math.round((await nav.boundingBox())!.width)).toBe(320);
+    await page.setViewportSize({ width: 900, height: 800 });
+    await expect(nav).toBeVisible();
+    await page.setViewportSize({ width: 899, height: 800 });
+    await expect(nav).toHaveCount(0);
   });
 
   test("Ctrl+Shift+L and Ctrl+1 open the Library; extensions are hidden but available", async ({ page }) => {
@@ -510,7 +533,7 @@ test.describe("library and reader (v1.3)", () => {
     await expect(activeTab(page)).toContainText("Implementation-fix prompt");
     await expect(activeTab(page)).not.toContainText(".txt");
     await expect(page.locator("#tab-panel h1")).toHaveText("Implementation-fix prompt");
-    await expect(page.locator("#tab-panel").getByText("Implementation-fix prompt.txt")).toBeVisible(); // file row
+    await expect(page.locator("#tab-panel h1")).toHaveAttribute("title", "Implementation-fix prompt\nImplementation-fix prompt.txt"); // full title and filename in the tooltip
     await page.keyboard.press("Control+Shift+L");
     await expect(activeTab(page)).toHaveAccessibleName(/^Library/);
     await page.getByRole("button", { name: "View options" }).click();
@@ -552,24 +575,53 @@ test.describe("library and reader (v1.3)", () => {
     await expect(row(page, "g90002")).toHaveAttribute("role", "listitem");
   });
 
-  test("reader: comfortable ~900 px left-aligned column, Narrow and Full width, optional serif", async ({ page }) => {
+  test("workspace: Raw and Code use the full width, left-aligned; Preview 860 px left-aligned with width options; header independent of text width", async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await fresh(page, "?extras=1");
-    await openKeep(page, "g90002");
-    const col = page.locator("#tab-panel .reader-col").first();
-    const box = async () => (await col.boundingBox())!;
-    expect((await box()).width).toBe(996); // 900 px text + 2 × 48 px padding
-    const main = (await page.locator("#tab-panel").boundingBox())!;
-    expect(Math.round((await box()).x)).toBe(Math.round(main.x)); // left-aligned, not centered
-    await page.getByRole("button", { name: "View options" }).click();
+    await openKeep(page, "g90002"); // Markdown: opens in Raw
+    await expect(page.getByRole("radio", { name: "Raw" })).toHaveAttribute("aria-checked", "true");
+    const area = (await page.locator("#tab-panel [data-reader]").boundingBox())!;
+    // Raw: the editor fills the reader; text starts 28 px from its left edge (no centred column).
+    const scroller = page.locator("#tab-panel .cm-raw .cm-scroller");
+    const sb = (await scroller.boundingBox())!;
+    expect(Math.abs(sb.x - area.x)).toBeLessThan(1);
+    expect(Math.abs(sb.width - area.width)).toBeLessThan(1);
+    const line = (await page.locator("#tab-panel .cm-raw .cm-line").first().boundingBox())!;
+    expect(Math.round(line.x - area.x)).toBe(0);
+    await expect(page.locator("#tab-panel .cm-raw .cm-line").first()).toHaveCSS("padding-left", "28px");
+    await expect(scroller).toHaveCSS("font-size", "15px");
+    await expect(scroller).toHaveCSS("line-height", "24px");
+    // Header: left-aligned, full width, 20/28 title.
+    const h1 = (await page.locator("#tab-panel h1").boundingBox())!;
+    expect(Math.round(h1.x - area.x)).toBe(28);
+    await expect(page.locator("#tab-panel h1")).toHaveCSS("font-size", "20px");
+    const header = (await page.locator("#tab-panel header").first().boundingBox())!;
+    expect(Math.abs(header.width - area.width)).toBeLessThan(1);
+    // Preview: 860 px text, left-aligned under the header.
+    await page.getByRole("radio", { name: "Preview" }).click();
+    const art = page.locator("#tab-panel article.reading");
+    const box = async () => (await art.boundingBox())!;
+    expect(Math.round((await box()).x - area.x)).toBe(0);
+    expect(Math.round((await box()).width)).toBe(860 + 56);
+    await expect(page.locator("#tab-panel .reading .markdown-body")).toHaveCSS("font-size", "16px");
+    await expect(page.locator("#tab-panel .reading .markdown-body")).toHaveCSS("line-height", "26px");
+    await page.getByRole("button", { name: "More actions" }).click();
     await page.getByRole("menuitemradio", { name: /Narrow/ }).click();
-    await expect.poll(async () => (await box()).width).toBe(816);
+    await expect.poll(async () => Math.round((await box()).width)).toBe(600 + 56);
+    await page.getByRole("menuitemradio", { name: /Comfortable/ }).click();
+    await expect.poll(async () => Math.round((await box()).width)).toBe(680 + 56);
     await page.getByRole("menuitemradio", { name: /Full width/ }).click();
-    await expect.poll(async () => (await box()).width).toBe(Math.round(main.width));
+    await expect.poll(async () => Math.round((await box()).width)).toBe(Math.round(area.width));
     await page.getByRole("menuitemradio", { name: "Serif" }).click();
     await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     await expect(page.locator("#tab-panel .reading .markdown-body")).toHaveCSS("font-family", /Sitka|Georgia/);
-    await expect(page.locator("#tab-panel h1")).toHaveCSS("font-size", "27px");
+    // The header did not change with the Preview width.
+    expect(Math.abs((await page.locator("#tab-panel header").first().boundingBox())!.width - area.width)).toBeLessThan(1);
+    // Code: full width too.
+    await openKeep(page, "g00002");
+    const code = (await page.locator("#tab-panel .cm-code .cm-scroller").boundingBox())!;
+    expect(Math.abs(code.width - area.width)).toBeLessThan(1);
   });
 
   test("Library sections: Starred, Most copied, a collection, and the drafts list", async ({ page }) => {
@@ -625,7 +677,7 @@ test.describe("keyboard & accessibility", () => {
     await expect(page.getByRole("switch", { name: "Launch on Windows startup" })).toBeVisible();
     await expect(page.getByRole("switch", { name: "Minimize to system tray" })).toBeVisible();
     await expect(page.getByRole("switch", { name: "Global quick access" })).toBeVisible();
-    for (const name of ["Show excerpts", "Show file extensions", "Keep library docked", "Search preview"]) await expect(page.getByRole("switch", { name })).toBeVisible();
+    for (const name of ["Show excerpts", "Show file extensions", "Show gist sidebar beside the reader", "Search preview"]) await expect(page.getByRole("switch", { name })).toBeVisible();
     await expect(page.getByRole("button", { name: "System", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Dark", exact: true }).first().click();
     await expect(page.getByRole("button", { name: "Dark", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
@@ -634,7 +686,7 @@ test.describe("keyboard & accessibility", () => {
   });
 
   test("layout works narrow (quick library) and wide", async ({ page }) => {
-    await page.setViewportSize({ width: 900, height: 700 });
+    await page.setViewportSize({ width: 880, height: 700 });
     await fresh(page);
     await openKeep(page, "g00002");
     await expect(page.getByRole("navigation", { name: "Gist explorer" })).toHaveCount(0);
@@ -678,15 +730,30 @@ test.describe("performance", () => {
 });
 
 test.describe("review regressions", () => {
-  test("jumping to a match in a Markdown file stays in code view", async ({ page }) => {
+  test("a search match opens in the file's own view and is selected; in Preview it is highlighted", async ({ page }) => {
     await fresh(page);
     await page.keyboard.press("Control+Shift+F");
     await page.getByLabel("Search all gists").fill("needle_4");
     const hit = page.locator('#search-results [role=option][title^="snippet4.md"]').first();
     await hit.click();
     await page.waitForTimeout(800); // past the old 400 ms reset
-    await expect(page.getByRole("radio", { name: "Code" })).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByLabel("Editor status")).toContainText("Ln 2");
+    // Markdown opens in Raw (the default), with the match selected in the text.
+    await expect(page.getByRole("radio", { name: "Raw" })).toHaveAttribute("aria-checked", "true");
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString().toLowerCase())).toBe("needle_4");
+    // A file switched to Preview stays in Preview; the match is highlighted there.
+    await page.getByRole("radio", { name: "Preview" }).click();
+    await page.keyboard.press("Control+Shift+F");
+    await page.getByLabel("Search all gists").fill("needle_4");
+    await page.locator('#search-results [role=option][title^="snippet4.md"]').first().click();
+    await expect(page.getByRole("radio", { name: "Preview" })).toHaveAttribute("aria-checked", "true");
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const h = (CSS as unknown as { highlights: Map<string, { values(): IterableIterator<Range> }> }).highlights.get("gd-search-hit");
+          return h ? [...h.values()][0].toString().toLowerCase() : null;
+        }),
+      )
+      .toBe("needle_4");
   });
 
   test("Ctrl+Shift+L inside the editor stays with CodeMirror", async ({ page }) => {
@@ -835,50 +902,71 @@ const PLAIN_TXT =
   "Daily standup summary\r\n=====================\r\n\r\nYesterday:\r\n  - Reviewed the release checklist  \r\n  - Fixed the\tCSV export bug\r\n\r\n| Task        | Owner | Status |\r\n|-------------|-------|--------|\r\n| Release     | Ana   | Done   |\r\n| Migration   | Raj   | Doing  |\r\n\r\nBlockers: none.\r\n";
 
 test.describe("reading view, copy, details, search field", () => {
-  test("Markdown and plain text open in Reading view; code files open in Code view", async ({ page }) => {
+  test("Markdown and plain text open in Raw; code files in Code; Preview is one click away; the choice is kept per file", async ({ page }) => {
     await fresh(page, "?extras=1");
-    await openKeep(page, "g90002");
-    await expect(page.getByRole("radio", { name: "Reading" })).toHaveAttribute("aria-checked", "true");
+    await openKeep(page, "g90002"); // Markdown
+    await expect(page.getByRole("radio", { name: "Raw" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("#tab-panel .cm-raw .cm-content")).toContainText("## What to check"); // syntax shown as typed
+    await expect(page.locator("#tab-panel article.reading")).toHaveCount(0);
+    await page.getByRole("radio", { name: "Preview" }).click();
     await expect(page.locator("#tab-panel article.reading h2").first()).toHaveText("What to check");
-    await openKeep(page, "g90001");
-    await expect(page.getByRole("radio", { name: "Reading" })).toHaveAttribute("aria-checked", "true");
+    await openKeep(page, "g90001"); // plain text: Raw · Code, no Preview
+    await expect(page.getByRole("radio", { name: "Raw" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: "Preview" })).toHaveCount(0);
     await openKeep(page, "g00002"); // SQL
     await expect(page.getByRole("radio", { name: "Code" })).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("#tab-panel .cm-content")).toContainText("needle_2");
     // Code view stays one click away, and the choice is remembered per file.
     await (await lib(page, "g90001")).click();
     await page.getByRole("radio", { name: "Code" }).click();
-    await expect(page.locator("#tab-panel .cm-content")).toContainText("Daily standup summary");
+    await expect(page.locator("#tab-panel .cm-code .cm-content")).toContainText("Daily standup summary");
     await (await lib(page, "g00002")).click();
     await (await lib(page, "g90001")).click();
     await expect(page.getByRole("radio", { name: "Code" })).toHaveAttribute("aria-checked", "true");
   });
 
-  test("plain text keeps line breaks, blank lines and indentation; Monospace toggles and persists", async ({ page }) => {
+  test("Raw shows the file exactly (line breaks, blank lines, tabs, trailing spaces); no gutter or highlighting; wrap and monospace toggle and persist", async ({ page }) => {
     await fresh(page, "?extras=1");
     await openKeep(page, "g90001");
-    const pre = page.locator("#tab-panel pre");
-    // Display normalizes CRLF to LF only; every other character is unchanged.
-    expect(await pre.textContent()).toBe(PLAIN_TXT.replace(/\r\n/g, "\n"));
-    await expect(pre).toHaveCSS("white-space", "pre-wrap");
-    const mono = page.getByRole("button", { name: "Monospace" });
-    await expect(mono).toHaveAttribute("aria-pressed", "false");
-    await mono.click();
-    await expect(mono).toHaveAttribute("aria-pressed", "true");
-    await expect(pre).toHaveClass(/font-mono/);
-    await expect(pre).toHaveCSS("font-variant-ligatures", "none");
+    const lines = page.locator("#tab-panel .cm-raw .cm-line");
+    await expect(lines.first()).toHaveText("Daily standup summary");
+    // Every character as stored (CRLF shown as line breaks).
+    expect((await lines.allTextContents()).join("\n")).toBe(PLAIN_TXT.replace(/\r\n/g, "\n"));
+    await expect(page.locator("#tab-panel .cm-raw .cm-gutters")).toHaveCount(0); // no line numbers
+    await expect(page.locator("#tab-panel .cm-raw .cm-line [class*=tok-]")).toHaveCount(0); // no highlighting
+    await expect(page.locator("#tab-panel .cm-raw .cm-scroller")).toHaveCSS("font-family", /Segoe UI/);
+    await expect(page.locator("#tab-panel .cm-raw .cm-content")).toHaveClass(/cm-lineWrapping/); // wrap on by default
+    // Wrap and Monospace are on the toolbar.
+    await page.getByRole("button", { name: "Word wrap" }).click();
+    await expect(page.locator("#tab-panel .cm-raw .cm-content")).not.toHaveClass(/cm-lineWrapping/);
+    await page.getByRole("button", { name: "Monospace font" }).click();
+    await expect(page.locator("#tab-panel .cm-raw")).toHaveClass(/cm-raw-mono/);
+    await expect(page.locator("#tab-panel .cm-raw .cm-scroller")).toHaveCSS("font-family", /Cascadia|Consolas/);
+    await expect(page.locator("#tab-panel .cm-raw .cm-scroller")).toHaveCSS("font-variant-ligatures", "none");
+    // ...and in ⋯ › View options.
+    await page.getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByRole("menuitemcheckbox", { name: "Monospace font" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("menuitemcheckbox", { name: "Wrap long lines" })).toHaveAttribute("aria-checked", "false");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     await page.reload();
-    await expect(page.locator("#tab-panel pre")).toHaveClass(/font-mono/);
+    await expect(page.locator("#tab-panel .cm-raw")).toHaveClass(/cm-raw-mono/);
+    await expect(page.locator("#tab-panel .cm-raw .cm-content")).not.toHaveClass(/cm-lineWrapping/);
   });
 
-  test("copy from Reading view is byte-exact (CRLF, tabs, trailing spaces)", async ({ page }) => {
+  test("Copy is byte-exact in every view (CRLF, tabs, trailing spaces); changing the view never changes the content", async ({ page }) => {
     await fresh(page, "?extras=1");
     await openKeep(page, "g90001");
-    await page.locator("#tab-panel").getByRole("button", { name: /Copy/ }).first().click();
-    await expect.poll(async () => (await copies(page)).length).toBe(1);
-    const [c] = await copies(page);
-    expect(c).toMatchObject({ id: "g90001", mode: "file", filename: "standup-summary.txt" });
-    expect(c.text).toBe(PLAIN_TXT);
+    const copy = page.locator("#tab-panel").getByRole("button", { name: /Copy/ }).first();
+    for (const view of ["Raw", "Code", "Raw"]) {
+      await page.getByRole("radio", { name: view }).click();
+      await copy.click();
+    }
+    await expect.poll(async () => (await copies(page)).length).toBe(3);
+    for (const c of await copies(page)) {
+      expect(c).toMatchObject({ id: "g90001", mode: "file", filename: "standup-summary.txt" });
+      expect(c.text).toBe(PLAIN_TXT);
+    }
   });
 
   test("details panel is closed by default and opens on demand from Comments / History", async ({ page }) => {
@@ -945,6 +1033,385 @@ test.describe("reading view, copy, details, search field", () => {
       await page.waitForTimeout(300);
       found.push(...(await axeSerious(page, `${theme} quick library`, true)));
       await page.keyboard.press("Escape");
+    }
+    expect(found).toEqual([]);
+  });
+});
+
+test.describe("design B layout (1.2)", () => {
+  const details = (page: Page) => page.getByRole("complementary", { name: "Gist details" });
+  const sidebarBox = async (page: Page) => (await page.getByRole("navigation", { name: "Gist explorer" }).boundingBox())!;
+
+  test("wide windows: details sit beside the reader, which keeps at least 640 px; the sidebar never changes", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    const before = await sidebarBox(page);
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    for (const width of [1920, 1320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(details(page)).toHaveAttribute("data-mode", "side");
+      expect(Math.round((await details(page).boundingBox())!.width)).toBe(360);
+      const reader = (await page.locator("#tab-panel [data-reader]").boundingBox())!;
+      expect(reader.width).toBeGreaterThanOrEqual(640);
+      expect(await sidebarBox(page)).toEqual(before);
+    }
+  });
+
+  test("narrow windows: details take the reader's place; Back to reader and Esc keep scroll, selection and focus", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90003");
+    const before = await sidebarBox(page);
+    const scroller = page.locator("#tab-panel .cm-scroller");
+    // select the first line of the Raw text with the keyboard, then scroll
+    await page.locator("#tab-panel .cm-content").evaluate((el) => (el as HTMLElement).focus());
+    await page.keyboard.press("Control+Home");
+    await page.keyboard.press("Shift+End");
+    const selected = await page.evaluate(() => getSelection()!.toString());
+    expect(selected.length).toBeGreaterThan(20);
+    await scroller.evaluate((el) => (el.scrollTop = 700));
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(700);
+    // Open from the keyboard while reading (a mouse click would first scroll the toolbar into view).
+    await page.keyboard.press("Control+Alt+b");
+    await expect(details(page)).toHaveAttribute("data-mode", "replace");
+    const back = page.getByRole("button", { name: "Back to reader" });
+    await expect(back).toBeFocused(); // first focusable element in this mode
+    await expect(page.locator("#tab-panel [data-reader]")).toHaveAttribute("inert", "");
+    expect(await sidebarBox(page)).toEqual(before); // never hidden, moved or shrunk
+    await back.click();
+    await expect(details(page)).toHaveCount(0);
+    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(700);
+    // The Raw view kept its selection (the editor holds it; focusing it shows it again).
+    await page.locator("#tab-panel .cm-content").evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+    await expect.poll(() => page.evaluate(() => getSelection()!.toString())).toBe(selected);
+    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(700);
+    // Esc returns too, and focus goes back to the button that opened the details
+    await scroller.evaluate((el) => (el.scrollTop = 0));
+    await page.getByRole("button", { name: "History" }).click();
+    await expect(details(page)).toHaveAttribute("data-mode", "replace");
+    await page.keyboard.press("Escape");
+    await expect(details(page)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "History" })).toBeFocused();
+    // ...and so does clicking the section that is already showing
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    await details(page).getByRole("tab", { name: /Comments/ }).click();
+    await expect(details(page)).toHaveCount(0);
+  });
+
+  test("Esc from a comment being written asks first; an empty composer returns at once", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    await details(page).getByRole("button", { name: "Add comment" }).click();
+    const box = details(page).getByRole("textbox");
+    await box.fill("half a thought");
+    await box.press("Escape");
+    const ask = page.getByRole("alertdialog").or(page.getByRole("dialog", { name: /Leave your comment/ }));
+    await expect(ask).toBeVisible();
+    await page.getByRole("button", { name: "Keep writing" }).click();
+    await expect(box).toHaveValue("half a thought");
+    await box.fill("");
+    await box.press("Escape");
+    await expect(details(page)).toHaveCount(0);
+  });
+
+  test("24 px hysteresis; widening moves the details beside the reader and keeps their state", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    await details(page).getByRole("button", { name: "Add comment" }).click();
+    await details(page).getByRole("textbox").fill("kept while resizing");
+    // threshold: sidebar 320 + panel 360 + reader 640 = 1320; back to side only from 1344
+    await page.setViewportSize({ width: 1330, height: 800 });
+    await expect(details(page)).toHaveAttribute("data-mode", "replace");
+    await page.setViewportSize({ width: 1344, height: 800 });
+    await expect(details(page)).toHaveAttribute("data-mode", "side");
+    await expect(details(page).getByRole("textbox")).toHaveValue("kept while resizing");
+    await page.setViewportSize({ width: 1330, height: 800 });
+    await expect(details(page)).toHaveAttribute("data-mode", "side"); // still fits (≥ 1320)
+    await page.setViewportSize({ width: 1319, height: 800 });
+    await expect(details(page)).toHaveAttribute("data-mode", "replace");
+    await expect(details(page).getByRole("textbox")).toHaveValue("kept while resizing");
+  });
+
+  test("a narrow window earlier does not stick: with details closed, the next opening decides afresh", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    await page.setViewportSize({ width: 1320, height: 800 }); // exactly the threshold
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    await expect(details(page)).toHaveAttribute("data-mode", "side");
+  });
+
+  test("sidebar: one selected row; keyboard focus shows a ring and Copy; Ctrl+Enter copies byte-exact", async ({ page }) => {
+    await fresh(page);
+    await openKeep(page, "g00001");
+    const list = page.getByRole("navigation", { name: "Gist explorer" });
+    await qrow(page, "g00003").click();
+    await expect(list.locator("[role=option][aria-selected=true]")).toHaveCount(1);
+    await expect(list.locator("[data-focused]")).toHaveCount(0); // a click shows no second highlight
+    await page.getByLabel("Filter gists").focus();
+    await page.keyboard.press("ArrowDown");
+    const focused = list.locator("[role=option][data-focused]");
+    await expect(focused).toHaveCount(1);
+    await expect(focused.locator("[data-row-copy]")).toBeVisible(); // Copy on keyboard focus
+    await expect(focused).toHaveAttribute("aria-keyshortcuts", "Control+Enter");
+    const id = await focused.getAttribute("data-gist-id");
+    await page.keyboard.press("Control+Enter");
+    await expect.poll(async () => (await copies(page)).at(-1)?.id).toBe(id);
+    // byte-exact through the sidebar
+    await page.getByLabel("Filter gists").fill("Tricky");
+    await qrow(page, "g00000").hover();
+    await qrow(page, "g00000").locator("[data-row-copy]").click();
+    await expect.poll(async () => (await copies(page)).at(-1)?.text).toBe("def f():\r\n\tif x:  \r\n\t\treturn \"ünïcødé ✓ \\n\"\r\n\r\n");
+  });
+
+  test("sidebar: Copy replaces the date on hover and on the open gist; rows carry the full title", async ({ page }) => {
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    const open = qrow(page, "g90002");
+    await expect(open.locator("[data-row-copy]")).toBeVisible();
+    const other = qrow(page, "g90001");
+    await expect(other.locator("[data-row-copy]")).toBeHidden();
+    await other.hover();
+    await expect(other.locator("[data-row-copy]")).toBeVisible();
+    await expect(open).toHaveAccessibleName(/^Code review prompt — thorough and constructive/);
+    await expect(activeTab(page)).toHaveAttribute("title", /Code review prompt — thorough and constructive · Markdown/);
+  });
+
+  test("sidebar filter: rows never overlap with content matches, and a match line never repeats the title", async ({ page }) => {
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    const list = page.getByRole("navigation", { name: "Gist explorer" });
+    const filter = page.getByLabel("Filter gists");
+    await filter.fill("needle");
+    await expect(list.locator("[role=option] .font-mono").first()).toBeVisible();
+    const boxes = await list.locator("[role=option]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+    boxes.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i][0]).toBeGreaterThanOrEqual(boxes[i - 1][1] - 0.5);
+    await filter.fill("Fixture gist 13");
+    await expect(qrow(page, "g00013")).toBeVisible();
+    await expect(qrow(page, "g00013").locator(".font-mono")).toHaveCount(0); // title explains the match
+    await filter.fill("needle_13");
+    await expect(qrow(page, "g00013").locator(".font-mono")).toContainText("needle_13");
+  });
+
+  test("Compact rows are one line; tabs keep readable titles and scroll instead of shrinking", async ({ page }) => {
+    await fresh(page);
+    for (let i = 1; i <= 9; i++) await openKeep(page, `g${String(i).padStart(5, "0")}`);
+    const widths = await tabs(page).evaluateAll((els) => els.slice(1).map((e) => e.getBoundingClientRect().width));
+    for (const w of widths) expect(w).toBeGreaterThanOrEqual(131);
+    await page.keyboard.press("Control+,");
+    await page.getByRole("button", { name: "Compact", exact: true }).first().click();
+    await page.keyboard.press("Control+2");
+    const h = await qrow(page, "g00002").evaluate((el) => el.getBoundingClientRect().height);
+    expect(h).toBeLessThanOrEqual(34);
+  });
+
+  test("no serious accessibility violations (incl. contrast): sidebar Comfortable and Compact, details side and in place, both themes", async ({ page }) => {
+    await page.setViewportSize({ width: 1320, height: 900 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    const found: string[] = [];
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => document.documentElement.classList.toggle("dark", t === "dark"), theme);
+      await page.setViewportSize({ width: 1320, height: 900 });
+      await qrow(page, "g90001").hover();
+      await page.getByLabel("Filter gists").focus();
+      await page.keyboard.press("ArrowDown");
+      await page.waitForTimeout(300);
+      found.push(...(await axeSerious(page, `${theme} sidebar`, true)));
+      await page.getByRole("button", { name: /^Comments/ }).click();
+      await page.waitForTimeout(300);
+      found.push(...(await axeSerious(page, `${theme} details side`, true)));
+      await page.setViewportSize({ width: 1100, height: 760 });
+      await page.waitForTimeout(300);
+      found.push(...(await axeSerious(page, `${theme} details in place`, true)));
+      await page.keyboard.press("Escape");
+    }
+    await page.keyboard.press("Control+,");
+    await page.getByRole("button", { name: "Compact", exact: true }).first().click();
+    await page.keyboard.press("Control+2");
+    await page.waitForTimeout(300);
+    found.push(...(await axeSerious(page, "dark compact", true)));
+    expect(found).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- workspace (1.2.1)
+
+test.describe("copy-first workspace (1.2.1)", () => {
+  const LONG_STEP = (n: number) => `Step ${n}. Make one small, reviewable change, run the affected tests, and note what you verified before moving on.`;
+  const inView = async (page: Page, name: RegExp | string) => {
+    const b = (await page.locator("#tab-panel").getByRole("button", { name }).first().boundingBox())!;
+    const vp = page.viewportSize()!;
+    return b.y >= 0 && b.y + b.height <= vp.height;
+  };
+
+  test("title, metadata and Copy stay on screen while scrolling a long gist, in Raw, Preview and Code", async ({ page }) => {
+    await page.setViewportSize({ width: 1320, height: 840 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90003"); // 60 steps, plain text (Raw)
+    const h1Top = (await page.locator("#tab-panel h1").boundingBox())!.y;
+    await page.locator("#tab-panel .cm-scroller").evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect.poll(() => page.locator("#tab-panel .cm-scroller").evaluate((el) => el.scrollTop)).toBeGreaterThan(1000);
+    expect((await page.locator("#tab-panel h1").boundingBox())!.y).toBe(h1Top); // fixed, not scrolled away
+    expect(await inView(page, /^Copy/)).toBe(true);
+    await expect(page.locator("#tab-panel .cm-raw .cm-content")).toContainText(LONG_STEP(60));
+    await page.locator("#tab-panel").getByRole("button", { name: /^Copy/ }).first().click();
+    await expect.poll(async () => (await copies(page)).at(-1)?.filename).toBe("Implementation-fix prompt.txt");
+    // Code view: same header, still fixed
+    await page.getByRole("radio", { name: "Code" }).click();
+    await page.locator("#tab-panel .cm-scroller").evaluate((el) => (el.scrollTop = el.scrollHeight));
+    expect((await page.locator("#tab-panel h1").boundingBox())!.y).toBe(h1Top);
+    expect(await inView(page, /^Copy/)).toBe(true);
+    // Preview (Markdown)
+    await openKeep(page, "g90002");
+    await page.getByRole("radio", { name: "Preview" }).click();
+    await page.locator("#tab-panel [data-reader-scroll]").evaluate((el) => (el.scrollTop = el.scrollHeight));
+    expect((await page.locator("#tab-panel h1").boundingBox())!.y).toBe(h1Top);
+    expect(await inView(page, /^Copy/)).toBe(true);
+    expect(await inView(page, /^Comments/)).toBe(true);
+  });
+
+  test("workspace at 1100, 1320 and 1920 px in light and dark: left-aligned, full width, one toolbar row, no sideways scroll", async ({ page }) => {
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90003");
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => document.documentElement.classList.toggle("dark", t === "dark"), theme);
+      for (const [w, h] of [[1100, 760], [1320, 840], [1920, 1000]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(150);
+        const area = (await page.locator("#tab-panel [data-reader]").boundingBox())!;
+        expect(Math.round(area.width)).toBe(w - 320); // sidebar docked at every size
+        const pad = area.width >= 700 ? 28 : 20;
+        expect(Math.round((await page.locator("#tab-panel h1").boundingBox())!.x - area.x)).toBe(pad);
+        const line = page.locator("#tab-panel .cm-raw .cm-line").first();
+        await expect(line).toHaveCSS("padding-left", `${pad}px`);
+        expect(Math.abs((await page.locator("#tab-panel .cm-raw .cm-scroller").boundingBox())!.width - area.width)).toBeLessThan(1);
+        // Copy (first) and ⋯ (last) on one row
+        const copy = (await page.locator("#tab-panel").getByRole("button", { name: /^Copy/ }).first().boundingBox())!;
+        const more = (await page.locator("#tab-panel").getByRole("button", { name: "More actions" }).first().boundingBox())!;
+        expect(Math.abs(copy.y + copy.height / 2 - (more.y + more.height / 2))).toBeLessThan(3);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      }
+    }
+    // With Comments beside the reader at 1320 the reader keeps 640 px and the toolbar still fits one row.
+    await page.setViewportSize({ width: 1320, height: 840 });
+    await page.keyboard.press("Control+Alt+b");
+    await expect(page.getByRole("complementary", { name: "Gist details" })).toHaveAttribute("data-mode", "side");
+    const copy = (await page.locator("#tab-panel").getByRole("button", { name: /^Copy/ }).first().boundingBox())!;
+    const more = (await page.locator("#tab-panel [data-reader]").getByRole("button", { name: "More actions" }).first().boundingBox())!;
+    expect(Math.abs(copy.y - more.y)).toBeLessThan(4);
+  });
+
+  test("Raw keeps Unicode, tabs, trailing spaces and CRLF; long lines scroll sideways with wrap off; selected text copies normally", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await fresh(page);
+    await openKeep(page, "g00000"); // Python with CRLF + tabs + Unicode (opens in Code)
+    await page.getByRole("radio", { name: "Raw" }).click();
+    const lines = page.locator("#tab-panel .cm-raw .cm-line");
+    expect((await lines.allTextContents()).join("\n")).toBe("def f():\n\tif x:  \n\t\treturn \"ünïcødé ✓ \\n\"\n\n");
+    await page.locator("#tab-panel").getByRole("button", { name: /^Copy/ }).first().click();
+    await expect.poll(async () => (await copies(page)).at(-1)?.text).toBe("def f():\r\n\tif x:  \r\n\t\treturn \"ünïcødé ✓ \\n\"\r\n\r\n");
+    // selection: the Copy selection button appears and copies the selected text (CRLF kept)
+    await page.locator("#tab-panel .cm-content").evaluate((el) => (el as HTMLElement).focus());
+    await page.keyboard.press("Control+Home");
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+End");
+    await page.getByRole("button", { name: "Copy selected text" }).click();
+    await expect.poll(async () => (await copies(page)).at(-1)?.text).toBe("def f():\r\n\tif x:  ");
+    // long lines: wrap off scrolls sideways
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90003");
+    const scroller = page.locator("#tab-panel .cm-raw .cm-scroller");
+    expect(await scroller.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.getByRole("button", { name: "Word wrap" }).click();
+    await expect.poll(() => scroller.evaluate((el) => el.scrollWidth > el.clientWidth + 50)).toBe(true);
+  });
+
+  test("multi-file gists: file tabs in every view; the view is kept per file; Copy copies the open file", async ({ page }) => {
+    await fresh(page);
+    await openKeep(page, "g00004"); // snippet4.md + helper4.md
+    const files = page.locator("#tab-panel").getByRole("tablist", { name: "Files" });
+    await expect(files.getByRole("tab")).toHaveCount(2);
+    await expect(page.getByRole("radio", { name: "Raw" })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("radio", { name: "Preview" }).click();
+    await expect(files).toBeVisible();
+    await files.getByRole("tab", { name: /helper4/ }).click();
+    await expect(page.getByRole("radio", { name: "Raw" })).toHaveAttribute("aria-checked", "true"); // its own default
+    await page.locator("#tab-panel").getByRole("button", { name: /^Copy/ }).first().click();
+    await expect.poll(async () => (await copies(page)).at(-1)?.filename).toBe("helper4.md");
+    await files.getByRole("tab", { name: /snippet4/ }).click();
+    await expect(page.getByRole("radio", { name: "Preview" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("Settings: Markdown can open in Preview; Raw font and wrap are remembered", async ({ page }) => {
+    await fresh(page, "?extras=1");
+    await page.keyboard.press("Control+,");
+    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    await page.getByRole("button", { name: "Monospace", exact: true }).click();
+    await page.getByRole("switch", { name: "Wrap long lines in Raw view" }).click();
+    await openKeep(page, "g90002");
+    await expect(page.getByRole("radio", { name: "Preview" })).toHaveAttribute("aria-checked", "true");
+    await openKeep(page, "g90001");
+    await expect(page.locator("#tab-panel .cm-raw")).toHaveClass(/cm-raw-mono/);
+    await expect(page.locator("#tab-panel .cm-raw .cm-content")).not.toHaveClass(/cm-lineWrapping/);
+  });
+
+  test("one-click Copy on a comment copies it exactly, with a check mark", async ({ page }) => {
+    await page.setViewportSize({ width: 1320, height: 840 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    const btn = page.getByRole("button", { name: "Copy comment by priya-n" });
+    await expect(btn).toBeVisible(); // visible without hovering
+    await btn.click();
+    await expect.poll(async () => (await copies(page)).at(-1)?.text).toBe(
+      "Works well with the 2.3 changelog.\r\n\r\n- Tip: ask it to **group fixes by area**  \r\n\t(Editor, Sync, Settings) ✓",
+    );
+    await expect(btn.locator("svg.lucide-check")).toBeVisible();
+  });
+
+  test("the active tab widens to show its title (up to 320 px); other tabs keep 132–232 px", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90003");
+    await openKeep(page, "g90002"); // "Code review prompt — thorough and constructive"
+    const active = activeTab(page);
+    const w = (await active.boundingBox())!.width;
+    expect(w).toBeGreaterThan(232);
+    expect(w).toBeLessThanOrEqual(320);
+    // Wider than before; this 46-character title still needs more than 320 px, so it ends in an ellipsis at exactly 320.
+    expect(Math.round(w)).toBe(320);
+    // A shorter title is shown in full.
+    await openKeep(page, "g90001");
+    const short = activeTab(page).locator(".truncate").first();
+    expect(await short.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    const other = tabs(page).filter({ hasText: "Implementation-fix prompt" });
+    expect((await other.boundingBox())!.width).toBeLessThanOrEqual(232);
+    // behaviour unchanged: switching, closing
+    await other.click();
+    await expect(other).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Control+w");
+    await expect(tabs(page).filter({ hasText: "Implementation-fix prompt" })).toHaveCount(0);
+  });
+
+  test("no serious accessibility violations (incl. contrast) in Raw, Preview and Code, light and dark", async ({ page }) => {
+    await page.setViewportSize({ width: 1320, height: 840 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    const found: unknown[] = [];
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => document.documentElement.classList.toggle("dark", t === "dark"), theme);
+      for (const view of ["Raw", "Preview", "Code"]) {
+        await page.getByRole("radio", { name: view }).click();
+        await page.waitForTimeout(200);
+        found.push(...(await axeSerious(page, `${theme} ${view}`, true)));
+      }
     }
     expect(found).toEqual([]);
   });

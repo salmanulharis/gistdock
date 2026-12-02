@@ -37,6 +37,15 @@ export const PLAIN_TXT =
 export const PROMPT_MD =
   "Review the following change as a senior engineer who cares about correctness first and style second.\n\n## What to check\n\n- **Correctness:** edge cases, error handling and off-by-one errors.\n- **Security:** input validation, authorization checks and injection through SQL or HTML.\n- **Maintainability:** naming, duplication and tests that exercise the change.\n\n## How to respond\n\nStart with a two-sentence summary. Group findings by severity, quote the exact line, and suggest a fix in a `diff` block.\n\n```diff\n- if (items.length > 0) {\n+ if (items?.length) {\n```\n";
 
+export const MOCK_COMMENT = {
+  id: 7001,
+  body: "Works well with the 2.3 changelog.\r\n\r\n- Tip: ask it to **group fixes by area**  \r\n\t(Editor, Sync, Settings) ✓",
+  user: { login: "priya-n", avatarUrl: null },
+  createdAt: "2026-11-30T10:00:00Z",
+  updatedAt: "2026-11-30T10:00:00Z",
+  authorAssociation: "NONE",
+};
+
 /** Extra realistic fixtures, only with ?extras=1 (default fixture counts stay unchanged). */
 function extraFixtures(): FGist[] {
   return [
@@ -210,7 +219,7 @@ export function install() {
       const byId = (id: unknown) => gists.find((g) => g.id === id);
       switch (cmd) {
         case "app_info":
-          return { version: "1.1.0-e2e", dataDir: "(mock)", clientIdSource: qs.get("clientid") === "none" ? null : "settings", buildClientId: false, startMinimized: false, schemaVersion: 2, e2e: true };
+          return { version: "1.2.1-e2e", dataDir: "(mock)", clientIdSource: qs.get("clientid") === "none" ? null : "settings", buildClientId: false, startMinimized: false, schemaVersion: 2, e2e: true };
         case "app_ready":
         case "record_view":
         case "ack_quit":
@@ -253,6 +262,8 @@ export function install() {
           return detail(g, usage);
         }
         case "list_comments":
+          // One realistic comment on the extras prompt (exact-copy test: Markdown, blank line, tab, trailing spaces).
+          return String(args.id ?? args.gistId) === "g90002" ? [MOCK_COMMENT] : [];
         case "list_forks":
         case "list_collections":
         case "list_tags":
