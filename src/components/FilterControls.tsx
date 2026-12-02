@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FilterIcon, XIcon } from "lucide-react";
+import { FilterIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { activeFilterCount, gistLanguages, type DateRange, type Filters } from "@/lib/gist";
 import type { Collection, GistSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,8 @@ export function FilterPopover({
   collections,
   compact,
   inline,
+  sliders,
+  before,
 }: {
   filters: Filters;
   onChange: (p: Partial<Filters>) => void;
@@ -35,6 +37,9 @@ export function FilterPopover({
   compact?: boolean;
   /** Borderless icon trigger for use inside an input field. */
   inline?: boolean;
+  /** One "Sort and filter" icon button (the gist sidebar); `before` adds sort and group controls on top. */
+  sliders?: boolean;
+  before?: React.ReactNode;
 }) {
   const n = activeFilterCount(filters);
   const langs = React.useMemo(() => {
@@ -50,7 +55,18 @@ export function FilterPopover({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        {inline ? (
+        {sliders ? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={n > 0 ? `Sort and filter (${n} filter${n === 1 ? "" : "s"} on)` : "Sort and filter"}
+            title="Sort and filter"
+            className={cn("relative shrink-0 text-muted-foreground", n > 0 && "text-primary")}
+          >
+            <SlidersHorizontalIcon />
+            {n > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-3.5 rounded-full bg-primary px-[3px] text-[9px] leading-3.5 text-primary-foreground">{n}</span>}
+          </Button>
+        ) : inline ? (
           <Button variant="ghost" size="icon-xs" aria-label="Filters" className={cn("relative text-muted-foreground", n > 0 && "text-primary")}>
             <FilterIcon />
             {n > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-3.5 rounded-full bg-primary px-[3px] text-[9px] leading-3.5 text-primary-foreground">{n}</span>}
@@ -64,6 +80,7 @@ export function FilterPopover({
         )}
       </PopoverTrigger>
       <PopoverContent className="w-80 space-y-3" align="end">
+        {before}
         <div className="flex items-center justify-between">
           <span className="text-[13px] font-semibold">Filters</span>
           <Button variant="ghost" size="sm" onClick={onReset} disabled={n === 0}>

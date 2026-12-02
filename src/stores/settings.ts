@@ -37,17 +37,19 @@ export const DEFAULT_SETTINGS: Settings = {
   startup: "restore",
   explorerWidth: 272,
   explorerCollapsed: false,
-  detailsPanelWidth: 340,
+  detailsPanelWidth: 360,
   detailsOpenByDefault: false,
   readingMono: false,
+  markdownView: "raw",
+  rawWrap: true,
   libraryLayout: "list",
   libraryExcerpts: true,
   showExtensions: false,
   libraryColumns: true,
-  readingWidth: "comfortable",
+  readingWidth: "wide",
   readingFont: "sans",
-  libraryDocked: false,
-  libraryDockedWidth: 340,
+  libraryDocked: true,
+  libraryDockedWidth: 320,
   searchPreview: true,
   searchPreviewWidth: 560,
 };
@@ -72,6 +74,34 @@ export function migrateSettings(s: Partial<Settings>): Partial<Settings> {
   return out;
 }
 
+/** Sizes for the design B layout (1.2). */
+export const SIDEBAR_DEFAULT = 320;
+export const SIDEBAR_MIN = 280;
+export const SIDEBAR_MAX = 520;
+export const PANEL_DEFAULT = 360;
+export const PANEL_MIN = 320;
+export const PANEL_MAX = 560;
+
+/**
+ * One-time 1.2 layout migration (design B). Returns the keys to persist, or
+ * null when it already ran. The sidebar is switched on; widths move to the new
+ * defaults only when they are still the old 1.1 defaults (or unset), so values
+ * the user chose are kept. No key is removed (rollback-safe).
+ */
+export function layoutMigration(raw: Partial<Settings>): Partial<Settings> | null {
+  const from = raw.uiLayout ?? 0;
+  if (from >= 3) return null;
+  const patch: Partial<Settings> = { uiLayout: 3 };
+  if (from < 2) {
+    Object.assign(patch, { libraryDocked: true, explorerCollapsed: false });
+    if (raw.libraryDockedWidth === undefined || raw.libraryDockedWidth === 340) patch.libraryDockedWidth = SIDEBAR_DEFAULT;
+    if (raw.detailsPanelWidth === undefined || raw.detailsPanelWidth === 340) patch.detailsPanelWidth = PANEL_DEFAULT;
+  }
+  // 1.2.1: Preview defaults to Wide 860 (left-aligned); only the old default moves, a deliberate choice stays.
+  if (raw.readingWidth === undefined || raw.readingWidth === "comfortable") patch.readingWidth = "wide";
+  return patch;
+}
+
 function withDefaults(raw: Partial<Settings>): Settings {
   const s = migrateSettings(raw);
   return {
@@ -87,7 +117,9 @@ export const useSettings = create<SettingsStore>((set, get) => ({
   load: async () => {
     try {
       const s = await api.getSettings();
-      set({ settings: withDefaults(s), loaded: true });
+      const patch = layoutMigration(s);
+      set({ settings: withDefaults(patch ? { ...s, ...patch } : s), loaded: true });
+      if (patch) api.updateSettings(patch).catch(() => {});
     } catch {
       set({ loaded: true });
     }

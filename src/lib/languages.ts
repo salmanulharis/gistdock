@@ -214,18 +214,13 @@ export function isJsonFile(filename: string, language?: string | null): boolean 
 /**
  * Plain text, decided only by the file's language/extension (never by
  * inspecting its content): GitHub's "Text" language, .txt/.text files and
- * extension-less files GitHub could not classify. These open in Reading view.
+ * extension-less files GitHub could not classify. These open in Raw view.
  */
 export function isPlainTextFile(filename: string, language?: string | null): boolean {
   const ext = extensionOf(filename);
   if (language === "Text") return true;
   if (["txt", "text"].includes(ext)) return true;
   return !language && ext === "" && !languageFromFilename(filename);
-}
-
-/** Files that open in Reading view by default (Markdown and plain text). */
-export function isReadableFile(filename: string, language?: string | null): boolean {
-  return isMarkdownFile(filename, language) || isPlainTextFile(filename, language);
 }
 
 const BADGES: Record<string, string> = {
@@ -264,4 +259,9 @@ export function languageBadge(lang: string | null | undefined): string {
   if (BADGES[lang]) return BADGES[lang];
   const letters = lang.replace(/[^A-Za-z0-9+#]/g, "");
   return (letters.length <= 4 ? letters : letters.slice(0, 3)).toUpperCase() || "TXT";
+}
+
+/** Prose-like languages (plain text, Markdown): shown with a document icon, no language badge. */
+export function isTextLanguage(language: string | null | undefined): boolean {
+  return !language || /^(text|plain ?text|txt|markdown)$/i.test(language);
 }

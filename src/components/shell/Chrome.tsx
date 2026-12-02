@@ -75,11 +75,13 @@ export async function signOutFlow() {
 }
 
 /** Width the tab row needs before the search field collapses to an icon. */
-const TAB_MIN = 112;
-const PIN_W = 40;
-const LIBRARY_TAB_W = 96;
-const SEARCH_FULL = 280;
+const TAB_MIN = 132;
+const PIN_W = 150;
+const LIBRARY_TAB_W = 44;
+const SEARCH_FULL = 270;
 const LEFT_W = 104;
+/** Extra room the active tab may take (it widens to 320 px to show its title). */
+const ACTIVE_EXTRA = 320 - TAB_MIN;
 
 /**
  * The single top row (v1.3): quick-library toggle and history, Chrome-style
@@ -106,15 +108,19 @@ export function TopBar({ libraryPanelOpen, onToggleLibraryPanel }: { libraryPane
   const leftW = LEFT_W;
   const onLibrary = useWorkspace((s) => s.tabs.find((t) => t.id === s.activeId)?.kind === "library");
   const pinned = tabs.filter((t) => t.pinned && t.kind !== "library").length;
-  const needed = LIBRARY_TAB_W + pinned * PIN_W + (tabs.length - pinned - 1) * TAB_MIN + 84;
+  const activeWide = useWorkspace((s) => {
+    const t = s.tabs.find((x) => x.id === s.activeId);
+    return !!t && t.kind !== "library" && !t.pinned;
+  });
+  const needed = LIBRARY_TAB_W + pinned * PIN_W + (tabs.length - pinned - 1) * TAB_MIN + (activeWide ? ACTIVE_EXTRA : 0) + 84;
   const crowded = rowW - leftW - SEARCH_FULL - 56 < needed;
   const paletteKey = shortcuts.palette ?? "Ctrl+K";
   const openSearch = () => useUi.getState().setPaletteOpen(true);
 
   return (
-    <div ref={rowRef} className="flex h-[38px] shrink-0 items-end bg-sidebar">
+    <div ref={rowRef} className="flex h-[40px] shrink-0 items-end bg-sidebar">
       <div className="flex h-full shrink-0 items-center gap-0.5 pr-1.5 pl-2" style={{ width: leftW }}>
-        <Tooltip content={onLibrary ? "Quick library (from a reader)" : libraryPanelOpen ? "Hide the library panel" : "Quick library"} shortcut={shortcuts.toggleSidebar}>
+        <Tooltip content={onLibrary ? "Gist sidebar (from a reader)" : libraryPanelOpen ? "Hide the gist sidebar" : "Show the gist sidebar"} shortcut={shortcuts.toggleSidebar}>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -145,7 +151,7 @@ export function TopBar({ libraryPanelOpen, onToggleLibraryPanel }: { libraryPane
             onClick={openSearch}
             aria-label={`Search gists (${paletteKey})`}
             aria-keyshortcuts={paletteKey.replace("Ctrl", "Control")}
-            className="mx-1.5 mb-[5px] flex size-[28px] shrink-0 items-center justify-center rounded-md bg-background text-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none hover:shadow-[inset_0_0_0_1px_var(--input)] focus-visible:ring-2 focus-visible:ring-ring"
+            className="mx-1.5 mb-[5px] flex size-[30px] shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-row-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <SearchIcon className="size-4" />
           </button>
@@ -154,7 +160,7 @@ export function TopBar({ libraryPanelOpen, onToggleLibraryPanel }: { libraryPane
         <button
           onClick={openSearch}
           aria-keyshortcuts={paletteKey.replace("Ctrl", "Control")}
-          className="mx-2 mb-[5px] flex h-[28px] shrink-0 items-center gap-2 rounded-md bg-background px-2 text-left text-[12.5px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none hover:shadow-[inset_0_0_0_1px_var(--input)] focus-visible:ring-2 focus-visible:ring-ring"
+          className="mx-2 mb-[5px] flex h-[30px] shrink-0 items-center gap-2 rounded-md px-2.5 text-left text-[12.5px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none hover:bg-row-hover hover:shadow-[inset_0_0_0_1px_var(--input)] focus-visible:ring-2 focus-visible:ring-ring"
           style={{ width: SEARCH_FULL }}
         >
           <SearchIcon className="size-[15px] shrink-0" />
@@ -178,7 +184,7 @@ function AccountMenu({ login, name, avatarUrl, expired }: { login?: string; name
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="mr-3 mb-[7px] ml-0.5 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
+        <button className="mr-3 mb-2 ml-0.5 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
           <Avatar src={avatarUrl} login={login} size={24} />
         </button>
       </DropdownMenuTrigger>

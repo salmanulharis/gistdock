@@ -66,3 +66,18 @@ export function rowKey(r: ExplorerRow): string {
 export function rowLabel(r: ExplorerRow): string {
   return r.type === "header" ? r.label : gistTitle(r.gist);
 }
+
+/**
+ * Whether a filtered row should show its content-match line. Not when the
+ * title already explains the match, or when the line is just the title again
+ * (many text gists start with their title), so rows never repeat the title.
+ */
+export function showHitLine(title: string, query: string, hitText: string | null | undefined): boolean {
+  if (!hitText?.trim()) return false;
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").replace(/^[#=*\-\s]+|[#=*\-\s:.]+$/g, "").trim();
+  const q = query.trim().toLowerCase();
+  if (q && title.toLowerCase().includes(q)) return false;
+  const t = norm(title);
+  const h = norm(hitText);
+  return !(h === t || (t.length > 0 && h.startsWith(t) && h.length - t.length < 4));
+}

@@ -311,19 +311,26 @@ export interface Settings {
   explorerCollapsed: boolean;
   detailsPanelWidth: number;
   detailsOpenByDefault: boolean;
-  /** v1.2: plain text in Reading view uses the code font (for ASCII tables etc.). */
+  /** Raw view uses the code font instead of the proportional UI font (ASCII tables etc.). */
   readingMono: boolean;
+  /** 1.2.1: how Markdown files open (plain text always opens in Raw, code in Code). */
+  markdownView: "raw" | "preview";
+  /** 1.2.1: soft wrap in Raw view (Code view uses `wordWrap`). */
+  rawWrap: boolean;
   /** v1.3 Library + Reader */
   libraryLayout: "list" | "cards";
   libraryExcerpts: boolean;
   /** Show `.txt` / `.md` in titles (hidden by default; display only). */
   showExtensions: boolean;
   libraryColumns: boolean;
-  readingWidth: "narrow" | "comfortable" | "full";
+  /** Preview width: Narrow 600 · Comfortable 680 · Wide 860 (default since 1.2.1) · Full; left-aligned. */
+  readingWidth: "narrow" | "comfortable" | "wide" | "full";
   readingFont: "sans" | "serif";
-  /** Keep a library list docked beside readers (off: Ctrl+B opens it over the reader). */
+  /** Gist sidebar beside readers (on by default since 1.2; off: Ctrl+B opens it over the reader). */
   libraryDocked: boolean;
   libraryDockedWidth: number;
+  /** One-time layout migration marker (2 = design B defaults, 3 = 1.2.1 workspace defaults). */
+  uiLayout?: number;
   searchPreview: boolean;
   searchPreviewWidth: number;
 }

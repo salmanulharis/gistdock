@@ -8,7 +8,8 @@ import { cn, relativeTime } from "@/lib/utils";
 import { useAuth, useBackendEvents, useSyncNow } from "@/hooks/queries";
 import { useAppearance } from "@/hooks/useAppearance";
 import { toggleExplorer, useGlobalShortcuts } from "@/hooks/useShortcuts";
-import { useSettings } from "@/stores/settings";
+import { SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN, useSettings } from "@/stores/settings";
+import { clamp, maxSidebarWidth, sidebarFits } from "@/lib/layout";
 import { askChoice, useUi } from "@/stores/ui";
 import { saveWorkspaceNow, startWorkspacePersistence, useWorkspace } from "@/stores/workspace";
 import { useDrafts } from "@/stores/drafts";
@@ -100,12 +101,12 @@ function Shell() {
   const overlayOpen = useUi((s) => s.explorerOverlay);
   const { data: auth } = useAuth();
   const width = useWindowWidth();
-  const narrow = width < 1000;
   const active = tabs.find((t) => t.id === activeId);
   const onLibrary = active?.kind === "library";
-  // The library is a tab, not a permanent sidebar. Readers get it over the
-  // page with Ctrl+B, or docked beside them when "Keep library docked" is on.
-  const docked = dockedSetting && !collapsed && !narrow && !onLibrary;
+  // Design B: the gist sidebar sits beside readers by default. It only steps
+  // away when the window is too narrow to keep a 580 px reader (about 900 px);
+  // then Ctrl+B shows it over the reader. Details panels never change it.
+  const docked = dockedSetting && !collapsed && sidebarFits(width, dockedWidth) && !onLibrary;
   const showOverlay = overlayOpen && !onLibrary && !docked;
 
   // Close the quick library after a gist opens from it (or the Library tab is shown).
@@ -120,12 +121,18 @@ function Shell() {
       <div className="relative flex min-h-0 flex-1">
         {docked && (
           <>
-            <div style={{ width: dockedWidth }} className="shrink-0 border-r bg-background">
+            <div style={{ width: dockedWidth }} className="shrink-0 bg-sidebar">
               <Explorer variant="docked" />
             </div>
             <Splitter
-              onDrag={(dx) => setLocal({ libraryDockedWidth: Math.min(520, Math.max(260, useSettings.getState().settings.libraryDockedWidth + dx)) })}
+              label="Resize gist sidebar"
+              onDrag={(dx) =>
+                setLocal({
+                  libraryDockedWidth: clamp(useSettings.getState().settings.libraryDockedWidth + dx, SIDEBAR_MIN, maxSidebarWidth(window.innerWidth, SIDEBAR_MAX, SIDEBAR_MIN)),
+                })
+              }
               onDragEnd={() => update({ libraryDockedWidth: useSettings.getState().settings.libraryDockedWidth })}
+              onReset={() => update({ libraryDockedWidth: SIDEBAR_DEFAULT })}
             />
           </>
         )}
@@ -137,7 +144,8 @@ function Shell() {
             </div>
           </>
         )}
-        <main className="flex min-w-0 flex-1 flex-col bg-background">
+        {/* The reading surface is one raised layer on the base (rounded corner and a hairline beside the sidebar). */}
+        <main className={cn("flex min-w-0 flex-1 flex-col overflow-hidden bg-background", docked && "rounded-tl-[10px] shadow-[inset_1px_1px_0_var(--border)]")}>
           <div id="tab-panel" role="tabpanel" aria-labelledby={active ? `tab-${active.id}` : undefined} className="min-h-0 flex-1">
             {!hydrated ? (
               <div className="flex h-full items-center justify-center text-muted-foreground">

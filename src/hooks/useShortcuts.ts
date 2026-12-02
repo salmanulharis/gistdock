@@ -5,6 +5,7 @@ import { allowedInEditable, eventToShortcut, resolveShortcuts, type ShortcutActi
 import { isEditableTarget } from "@/lib/utils";
 import type { GistSummary } from "@/lib/types";
 import { useSettings } from "@/stores/settings";
+import { sidebarFits } from "@/lib/layout";
 import { useUi } from "@/stores/ui";
 import { activeTab, useWorkspace } from "@/stores/workspace";
 import { useExplorer } from "@/stores/explorer";
@@ -13,9 +14,10 @@ import { closeQuickLibrary } from "@/components/shell/Explorer";
 import { queryClient, qk, useSyncNow } from "./queries";
 import { useCopy } from "./useCopy";
 
+/** The gist sidebar can sit beside the reader (setting on and the window wide enough). */
 const dockedVisible = () => {
   const s = useSettings.getState().settings;
-  return s.libraryDocked && window.innerWidth >= 1000;
+  return s.libraryDocked && sidebarFits(window.innerWidth, s.libraryDockedWidth);
 };
 
 /** Shows the Library: the tab itself (v1.3; Home and Browse moved here). */

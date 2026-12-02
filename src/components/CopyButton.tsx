@@ -202,7 +202,7 @@ export function CopyButton({
     else doCopy(filename ? "file" : "auto", filename ?? null);
   };
   const isCopied = copied !== null;
-  const h = filled ? "h-[30px]" : size === "sm" ? "h-7" : "h-8";
+  const h = filled ? "h-[32px]" : size === "sm" ? "h-7" : "h-8";
   const tip = filename
     ? `Copy ${filename}`
     : multi
@@ -225,7 +225,7 @@ export function CopyButton({
             variant={filled ? "default" : isCopied ? "secondary" : "outline"}
             className={cn(
               h,
-              filled ? "rounded-r-none px-3 text-[13px] shadow-none" : "rounded-r-none border-r-0 px-2 text-[12px] shadow-none",
+              filled ? "rounded-r-none px-[12px] text-[13px] font-semibold shadow-none" : "rounded-r-none border-r-0 px-2 text-[12px] shadow-none",
               !filled && isCopied && "border border-emerald-500/40 text-emerald-600 dark:text-emerald-400",
             )}
             onClick={primary}
@@ -275,11 +275,11 @@ export function CompactCopyButton({ gist, className }: { gist: GistSummary; clas
         <span
           role="presentation"
           // Mouse affordance inside list rows (which are ARIA options and may not
-          // contain focusable controls). Keyboard users copy with Ctrl+Enter or
-          // the context menu, which offer the same actions.
+          // contain focusable controls). It is shown on the keyboard-focused row;
+          // keyboard users copy with Ctrl+Enter (named on the row) or the context menu.
           aria-hidden
           data-row-copy
-          title="Copy (Ctrl+Enter)"
+          title={asks ? "Choose what to copy (Ctrl+Enter)" : "Copy (Ctrl+Enter)"}
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();

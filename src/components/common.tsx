@@ -147,10 +147,15 @@ export const CodePreview = React.memo(function CodePreview({
 export function Splitter({
   onDrag,
   onDragEnd,
+  onReset,
+  label,
   className,
 }: {
   onDrag: (dx: number) => void;
   onDragEnd?: () => void;
+  /** Double-click restores the default width. */
+  onReset?: () => void;
+  label?: string;
   className?: string;
 }) {
   const onPointerDown = (e: React.PointerEvent) => {
@@ -176,7 +181,10 @@ export function Splitter({
     <div
       role="separator"
       aria-orientation="vertical"
+      aria-label={label}
+      title={onReset ? "Drag to resize · double-click to reset" : undefined}
       onPointerDown={onPointerDown}
+      onDoubleClick={onReset}
       className={cn("drag-handle group relative z-10 w-1 shrink-0 -mx-0.5", className)}
     >
       <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-transparent transition-colors group-hover:bg-primary/50" />

@@ -16,6 +16,8 @@ import {
   SettingsIcon,
   XIcon,
   ExternalLinkIcon,
+  FileCodeIcon,
+  FileTextIcon,
   LocateFixedIcon,
 } from "lucide-react";
 import { displayTitle, primaryLanguage } from "@/lib/gist";
@@ -29,7 +31,7 @@ import { tabIsDirty, useWorkspace } from "@/stores/workspace";
 import { useExplorer } from "@/stores/explorer";
 import { useSettings } from "@/stores/settings";
 import { isDraftDirty } from "@/lib/draft";
-import { LangBadge } from "../common";
+import { isTextLanguage } from "@/lib/languages";
 import { Button } from "../ui/button";
 import {
   ContextMenu,
@@ -66,8 +68,13 @@ export function tabTitle(tab: Tab, gist: GistSummary | undefined, draftDesc?: st
   return KIND_META[tab.kind].label;
 }
 
+/** Tabs show a quiet file icon; the language is in the tab's tooltip (design B). */
 export function TabIcon({ tab, gist, className }: { tab: Tab; gist?: GistSummary; className?: string }) {
-  if (tab.kind === "gist") return <LangBadge language={gist ? primaryLanguage(gist) : null} className={className} />;
+  if (tab.kind === "gist") {
+    const lang = gist ? primaryLanguage(gist) : null;
+    const Icon = !lang || isTextLanguage(lang) ? FileTextIcon : FileCodeIcon;
+    return <Icon aria-hidden className={cn("size-3.5 shrink-0 text-muted-foreground", className)} />;
+  }
   const Icon = KIND_META[tab.kind].icon;
   return <Icon className={cn("size-3.5 shrink-0 text-muted-foreground", tab.kind === "library" && "size-[15px]", className)} />;
 }
@@ -159,6 +166,8 @@ const TabItem = React.memo(function TabItem({
   const ws = useWorkspace.getState();
   const title = tabTitle(tab, gist, draftDesc, showExt);
   const library = tab.kind === "library";
+  const lang = tab.kind === "gist" && gist ? (primaryLanguage(gist) ?? "Text") : null;
+  const tip = `${title}${lang ? ` · ${lang}` : ""}${tab.pinned && !library ? " · pinned" : ""}`;
   const ref = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (active) ref.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -193,17 +202,31 @@ const TabItem = React.memo(function TabItem({
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") ws.activate(tab.id);
           }}
-          title={tab.preview ? `${title} — preview (replaced by the next gist you open; double-click to keep)` : title}
-          aria-label={tab.pinned ? `${title} (pinned)${dirty ? " (unsaved changes)" : ""}` : undefined}
+          // The full title (and language) is always in the tooltip and the accessible name, however narrow the tab.
+          title={tab.preview ? `${tip} — preview (replaced by the next gist you open; double-click to keep)` : tip}
+          aria-label={library ? "Library" : `${title}${tab.pinned ? " (pinned)" : ""}${tab.preview ? " (preview)" : ""}${dirty ? " (unsaved changes)" : ""}`}
           className={cn(
-            "group relative flex h-8 cursor-default items-center gap-2 rounded-t-[8px] text-[12.5px] text-muted-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-            library ? "shrink-0 px-3.5" : tab.pinned ? "w-10 shrink-0 justify-center px-0" : "min-w-[96px] flex-[0_1_196px] pr-1.5 pl-3",
-            active ? "bg-background font-medium text-foreground" : "hover:bg-accent hover:text-foreground",
+            "group relative flex h-[34px] cursor-default items-center gap-[7px] rounded-t-[8px] text-[13px] text-muted-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+            library
+              ? "w-[44px] shrink-0 justify-center px-0"
+              : tab.pinned
+                ? "max-w-[150px] shrink-0 px-[10px]"
+                : // 1.2.1: the active tab widens to its title (up to 320 px); the others stay 132–232 px.
+                  active
+                  ? "max-w-[320px] min-w-[132px] flex-none pr-[6px] pl-[10px]"
+                  : "min-w-[132px] flex-[0_1_232px] pr-[6px] pl-[10px]",
+            active ? "bg-background font-medium text-foreground" : "hover:bg-row-hover hover:text-foreground",
           )}
         >
-          {separator && <span aria-hidden className="pointer-events-none absolute top-[9px] right-0 h-[14px] w-px bg-border group-hover:opacity-0" />}
-          <TabIcon tab={tab} gist={gist} className={library && active ? "text-primary" : undefined} />
-          {library && <span className="whitespace-nowrap">Library</span>}
+          {separator && <span aria-hidden className="pointer-events-none absolute top-[10px] right-0 h-[14px] w-px bg-border group-hover:opacity-0" />}
+          <TabIcon tab={tab} gist={gist} className={library ? cn("size-[15px]", active && "text-primary") : undefined} />
+          {library && <span className="sr-only">Library</span>}
+          {tab.pinned && !library && (
+            <>
+              <span className={cn("min-w-0 truncate", tab.preview && "italic")}>{title}</span>
+              <span aria-hidden className="size-[5px] shrink-0 rounded-full bg-tertiary" />
+            </>
+          )}
           {!tab.pinned && (
             <>
               <span className={cn("min-w-0 flex-1 truncate", tab.preview && "italic")}>
@@ -237,7 +260,7 @@ const TabItem = React.memo(function TabItem({
               </span>
             </>
           )}
-          {tab.pinned && dirty && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-amber-500" />}
+          {tab.pinned && dirty && <span className="absolute top-1.5 right-1 size-1.5 rounded-full bg-amber-500" />}
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-56">{library ? <LibraryMenuItems tab={tab} /> : <TabMenuItems tab={tab} gist={gist} />}</ContextMenuContent>
@@ -255,6 +278,27 @@ export function TabStrip({ crowded = false }: { crowded?: boolean }) {
   const ws = useWorkspace.getState();
   const scroller = React.useRef<HTMLDivElement>(null);
   const activeIndex = tabs.findIndex((t) => t.id === activeId);
+  // Extra tabs scroll (with a fade at the cut edge) instead of shrinking to a few letters.
+  const [edges, setEdges] = React.useState({ left: false, right: false });
+  const measure = React.useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdges((p) => (p.left === left && p.right === right ? p : { left, right }));
+  }, []);
+  React.useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    measure();
+    return () => ro.disconnect();
+  }, [measure]);
+  React.useEffect(measure, [tabs.length, measure]);
+  const overflow = edges.left || edges.right;
+  const fade = edges.left && edges.right ? "linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent)" : edges.left ? "linear-gradient(to right, transparent, #000 28px)" : edges.right ? "linear-gradient(to right, #000 calc(100% - 28px), transparent)" : undefined;
 
   return (
     <div className="flex h-full min-w-0 flex-1 items-end gap-0.5 pl-1">
@@ -262,7 +306,9 @@ export function TabStrip({ crowded = false }: { crowded?: boolean }) {
         ref={scroller}
         role="tablist"
         aria-label="Open tabs"
-        className="flex min-w-0 items-end overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
+        className="flex min-w-0 items-end overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
+        onScroll={measure}
         onWheel={(e) => {
           if (scroller.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) scroller.current.scrollLeft += e.deltaY;
         }}
@@ -302,10 +348,10 @@ export function TabStrip({ crowded = false }: { crowded?: boolean }) {
             <Button
               variant="ghost"
               size="icon-sm"
-              className={cn("mb-[3px] shrink-0 text-muted-foreground", crowded && "w-auto gap-0.5 px-1.5 text-[12px] font-normal")}
+              className={cn("mb-[4px] shrink-0 text-muted-foreground", (crowded || overflow) && "w-auto gap-0.5 px-1.5 text-[12px] font-normal")}
               aria-label={`All tabs (${tabs.length})`}
             >
-              {crowded && <span className="tabular-nums">{tabs.length}</span>}
+              {(crowded || overflow) && <span className="tabular-nums">{tabs.length}</span>}
               <ChevronDownIcon className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
@@ -331,7 +377,7 @@ export function TabStrip({ crowded = false }: { crowded?: boolean }) {
         </DropdownMenuContent>
       </DropdownMenu>
       <Tooltip content="New search tab" shortcut="Ctrl+Shift+F">
-        <Button variant="ghost" size="icon-sm" className="mb-[3px] ml-0.5 shrink-0 text-muted-foreground" aria-label="New search tab" onClick={() => ws.openSearch(undefined, { newTab: true })}>
+        <Button variant="ghost" size="icon-sm" className="mb-[4px] ml-0.5 shrink-0 text-muted-foreground" aria-label="New search tab" onClick={() => ws.openSearch(undefined, { newTab: true })}>
           <PlusIcon />
         </Button>
       </Tooltip>

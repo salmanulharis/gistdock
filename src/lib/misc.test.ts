@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { allowedInEditable, eventToShortcut, findConflicts, normalizeShortcut, resolveShortcuts, shortcutKeys } from "./shortcuts";
 import { buildReply, commentUrl, insertMention, mentionAt, mentionCandidates, quoteBody } from "./comments";
-import { detectLanguage, isPlainTextFile, isReadableFile, languageBadge, languageColor, languageFromFilename } from "./languages";
+import { detectLanguage, isPlainTextFile, languageBadge, languageColor, languageFromFilename } from "./languages";
 import { diffFile } from "./diff";
 import { formatBytes, relativeTime, shortTime } from "./utils";
 
@@ -121,12 +121,6 @@ describe("v1.2 reading view + badges", () => {
     expect(isPlainTextFile("query.sql", "SQL")).toBe(false);
     expect(isPlainTextFile("table.csv", "CSV")).toBe(false);
     expect(isPlainTextFile("readme.md", "Markdown")).toBe(false);
-  });
-  it("opens Markdown and plain text in Reading view, code in Code view", () => {
-    expect(isReadableFile("prompt.md", "Markdown")).toBe(true);
-    expect(isReadableFile("standup.txt", "Text")).toBe(true);
-    expect(isReadableFile("plugin.php", "PHP")).toBe(false);
-    expect(isReadableFile("data.json", "JSON")).toBe(false);
   });
   it("derives short language badges", () => {
     expect(languageBadge("Markdown")).toBe("MD");

@@ -45,7 +45,12 @@ if (import.meta.env.VITE_E2E === "1") {
   m.install();
 }
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+// One root per container: if this module is evaluated again (a Vite full
+// reload of the entry during tests), reuse the existing root instead of
+// calling createRoot() twice on the same element.
+const container = document.getElementById("root") as HTMLElement & { __gistdockRoot?: ReactDOM.Root };
+container.__gistdockRoot ??= ReactDOM.createRoot(container);
+container.__gistdockRoot.render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={400} skipDelayDuration={150}>
