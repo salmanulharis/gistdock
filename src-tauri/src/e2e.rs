@@ -13,6 +13,10 @@ use std::path::PathBuf;
 
 pub const ACCOUNT: &str = "octo-e2e";
 
+/// GitHub endpoint of e2e builds. Nothing listens there, so the app behaves as
+/// offline; the HTTP client fails requests to it at once (see `GitHubClient::send`).
+pub const OFFLINE_ENDPOINT: &str = "http://127.0.0.1:9";
+
 pub fn data_dir() -> Option<PathBuf> {
     std::env::var_os("GISTDOCK_DATA_DIR").map(PathBuf::from)
 }

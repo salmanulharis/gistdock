@@ -121,6 +121,13 @@ impl GitHubClient {
     /// Sends a request, retrying secondary-rate-limit and transient server
     /// errors. Returns the response for any status < 400 (including 304).
     async fn send(&self, builder: RequestBuilder) -> AppResult<Response> {
+        // e2e builds: fail at once, exactly as a refused connection would. On
+        // Windows a refused localhost connect takes about 2 s (twice with the
+        // retry), which made the native tests depend on timing.
+        #[cfg(feature = "e2e")]
+        if self.api_base == crate::e2e::OFFLINE_ENDPOINT {
+            return Err(AppError::Offline);
+        }
         // Non-idempotent requests (POST/PATCH) are never replayed once they may
         // have reached GitHub, so a lost response can't create duplicates.
         let method = builder.try_clone().and_then(|b| b.build().ok()).map(|r| r.method().clone());

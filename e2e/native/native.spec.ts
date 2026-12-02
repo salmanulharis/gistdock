@@ -23,6 +23,10 @@ async function launch(): Promise<Page> {
       ...process.env,
       GISTDOCK_DATA_DIR: dataDir,
       GISTDOCK_E2E_GISTS: "40",
+      // Own WebView2 profile: otherwise a running installed GistDock (same app
+      // identifier, same profile folder) owns the browser process, the
+      // debugging port is ignored and the test cannot attach.
+      WEBVIEW2_USER_DATA_FOLDER: join(dataDir, "webview2"),
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
     },
     stdio: "ignore",
@@ -141,7 +145,8 @@ test("tabs and pins are restored after a restart", async () => {
   await page.getByRole("tablist", { name: "Open tabs" }).locator('[role=tab][aria-selected="true"]').click({ button: "right" });
   await page.getByRole("menuitem", { name: "Pin tab" }).click();
   await expect(page.getByRole("menu")).toHaveCount(0);
-  await expect(page.getByRole("tablist", { name: "Open tabs" }).getByRole("tab").nth(1)).toHaveClass(/(^|\s)w-10(\s|$)/);
+  // design B: a pinned gist shows its title (up to 150 px) right after the Library
+  await expect(page.getByRole("tablist", { name: "Open tabs" }).getByRole("tab").nth(1)).toHaveClass(/max-w-\[150px\]/);
   const before = await page.getByRole("tablist", { name: "Open tabs" }).getByRole("tab").count();
   await page.waitForTimeout(1500); // debounced workspace save
   await kill();
@@ -149,7 +154,8 @@ test("tabs and pins are restored after a restart", async () => {
   const tabs = page.getByRole("tablist", { name: "Open tabs" }).getByRole("tab");
   await expect(tabs).toHaveCount(before);
   await expect(tabs.first()).toHaveAccessibleName(/^Library/); // the Library is always first
-  await expect(tabs.nth(1)).toHaveClass(/(^|\s)w-10(\s|$)/); // pinned → icon-only, right after it
+  await expect(tabs.nth(1)).toHaveClass(/max-w-\[150px\]/); // pinned (title, pin dot), right after it
+  await expect(tabs.nth(1)).toContainText("Fixture gist 7");
   await expect(tabs.nth(1)).toHaveAccessibleName(/Fixture gist 7/);
 });
 

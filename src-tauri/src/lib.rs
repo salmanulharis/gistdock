@@ -104,7 +104,7 @@ pub fn run() {
             let auth = Arc::new(AuthManager::new(Arc::new(KeyringStore)));
             #[cfg(feature = "e2e")]
             let auth = Arc::new(
-                AuthManager::with_base(Arc::new(crate::credentials::MemoryStore::default()), "http://127.0.0.1:9")
+                AuthManager::with_base(Arc::new(crate::credentials::MemoryStore::default()), e2e::OFFLINE_ENDPOINT)
                     .with_gh_cli(crate::ghcli::GhCli::disabled()),
             );
             tauri::async_runtime::block_on(auth.load(&db)).map_err(|e| e.to_string())?;
@@ -113,7 +113,7 @@ pub fn run() {
             #[cfg(not(feature = "e2e"))]
             let gh = GitHubClient::new();
             #[cfg(feature = "e2e")]
-            let gh = GitHubClient::with_endpoints("http://127.0.0.1:9", vec![]);
+            let gh = GitHubClient::with_endpoints(e2e::OFFLINE_ENDPOINT, vec![]);
             let state = AppState {
                 db,
                 gh,
