@@ -1,6 +1,6 @@
 # Next steps
 
-Status as of 2 December 2026. **Version 1.2.1** (copy-first workspace, design B "Fixed header") is **approved by the owner**, installed on the owner's PC, and committed and pushed to the private repository with 1.2.0. **No GitHub release** has been published; that needs the owner's approval. The owner asked to keep the approved UI as it is: no further visual or layout changes unless the owner requests them.
+Status as of 2 December 2026. **Version 1.2.1** (copy-first workspace, design B "Fixed header") is **approved by the owner**, installed on the owner's PC, and committed and pushed to the private repository with 1.2.0. Published at the owner's request as the private GitHub release **`v1.2.1`** (`GistDock_1.2.1_x64.zip`: NSIS and MSI installers and `SHA256SUMS.txt`). The owner asked to keep the approved UI as it is: no further visual or layout changes unless the owner requests them.
 
 This document is the handover for the next session. It holds:
 - what 1.2.0 implemented and how it was verified,
@@ -170,7 +170,7 @@ GistDock 1.2.0 installed over 1.1.0 with the NSIS installer (`/S`, per-user). Da
 ## 5. Release steps that remain
 
 1. Done: 1.2.0 and 1.2.1 committed and pushed to the private repository `gistdock` (`main`), local and remote match.
-2. **GitHub release:** only when the owner asks. Installers stay out of Git; attach `GistDock_1.2.1_x64-setup.exe` and the MSI with the SHA-256 sums from [TESTING.md](TESTING.md).
+2. Done: GitHub release `v1.2.1` (tag on the release commit) with `GistDock_1.2.1_x64.zip`; checksums in [TESTING.md](TESTING.md). Installers stay out of Git. Future releases only when the owner asks.
 3. Before any further change: no visual or layout changes unless the owner requests them. For any change: re-run `pnpm test:all` and `pnpm test:native`, build once, back up app data with PowerShell and `VACUUM INTO` (never Store Python), reinstall, and take new screenshots.
 
 ---

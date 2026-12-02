@@ -163,17 +163,21 @@ Measured read-only over the WebView2 debugging protocol (existing tab, Comments 
 
 The open gist is short, so scrolling it moves nothing; Copy staying visible while scrolling is covered by the UI test on a 60-step gist. Screenshots (local only, real titles): `%TEMP%\GistDock-Workspace-Review\` — `{dark,light}-{1920,1320,1100}-{reader,comments}.png`, `dark-1320-code.png`, `dark-1320-scrolled.png`, `light-1920-reader-again.png`, `measurements-scale100.json`.
 
-## v1.2.1 build artifacts (SHA-256), not released
+## v1.2.1 release artifacts (SHA-256), GitHub release `v1.2.1`
+
+Final build from commit `7f30d0e` (clean working tree), published in the private repository's release `v1.2.1` as `GistDock_1.2.1_x64.zip` (both installers and `SHA256SUMS.txt`):
 
 ```
-46a1c7face5e8d6db54f01a3e8c118d3f997a07ee1f04f4a4eb9327864ea9c2f  GistDock_1.2.1_x64-setup.exe
-d4a34bed46a488532105c5e9ce022ee0c6295d676ec6a35f122e39a69b01d608  GistDock_1.2.1_x64_en-US.msi
-70dc663e4b8523eda3bc497efc6cda5eb9b2c056a1da5ff03e981041689267a1  gistdock.exe (as installed by the NSIS installer)
+2f892715ebf6ed954f7441d8bce432028cbe9aa72af893dcd86f53cf8d95b513  GistDock_1.2.1_x64-setup.exe
+af686ae938435845a83b0a32939d370574e800a67f8b7f5d15f5f93dbccda11a  GistDock_1.2.1_x64_en-US.msi
+bf726a641e2c978b2722236af94feb17e9315db49115411aadcdb182e61dc51b  gistdock.exe (as installed by the NSIS installer)
 ```
+
+The owner's PC runs this build after a full reset: data backed up to `baseline/pre-reset-1.2.1-20261202/` (local only; `integrity_check` ok, 105 gist rows, 0 drafts), uninstalled with the NSIS uninstaller (`/S`; program folder, uninstall entry and shortcuts removed), app data and WebView2 profile deleted, then installed fresh. Sign-in comes from the GitHub CLI, so the new install connected and re-synced (read-only) on first start.
+
+Earlier 1.2.1 build (installed before the reset, superseded): setup `46a1c7fa…9c2f`, MSI `d4a34bed…d608`.
 
 The `gistdock.exe` in `target/release` hashes differently because the bundler patches it per installer type (MSI last). No mock or test code in `dist`.
-
-The installed build was not rebuilt after the stabilization pass: the only later source changes are e2e-only code (not compiled into release builds), test harness settings, and removal of an unused helper and an unused CSS rule, none of which change the released app's behaviour.
 
 ## v1.2.0 build artifacts (SHA-256), not released
 

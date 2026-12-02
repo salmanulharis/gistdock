@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.1 (2 December 2026, not released)
+## 1.2.1 (2 December 2026, GitHub release `v1.2.1`)
 
 A copy-first workspace (approved design B "Fixed header" from [docs/design/gist-workspace-2026-12-02.html](docs/design/gist-workspace-2026-12-02.html)). 1.2.0 reduced the clutter but its centred 680 px column made the reader feel like an article page. The sidebar, tabs, Library, search, comments, history, editing and the responsive details panel are unchanged.
 
@@ -30,7 +30,7 @@ A copy-first workspace (approved design B "Fixed header" from [docs/design/gist-
 ### Settings and data
 - New keys `markdownView` (`raw`) and `rawWrap` (`true`); `readingMono` now means the Raw font. One-time update (`uiLayout: 3`): `readingWidth` moves from `comfortable` (the old default) to `wide`; any other choice is kept. No key removed; no database change.
 
-## 1.2.0 (2 December 2026, not released)
+## 1.2.0 (2 December 2026, not released separately; included in 1.2.1)
 
 A refinement of the familiar layout (design B "Layered"). The sidebar, Chrome-style tabs, reader and every feature are where they were; the change is spacing, typography, hierarchy and less clutter. Approved design: [docs/design/ui-refinement-2026-12-02.html](docs/design/ui-refinement-2026-12-02.html).
 
