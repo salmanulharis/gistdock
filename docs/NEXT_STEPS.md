@@ -1,6 +1,6 @@
 # Next steps
 
-Status as of 8 December 2026. **Version 1.2.3** (local comment titles: built-in rules by default, optional local Ollama model; see [CHANGELOG.md](../CHANGELOG.md)) is built and installed on the owner's PC. It is **not committed, pushed or released**: the owner reviews it first. Open items for it are in section 0a below.
+Status as of 8 December 2026. **Version 1.2.3** (local comment titles: built-in rules by default, optional local Ollama model; see [CHANGELOG.md](../CHANGELOG.md)) is **approved by the owner**, installed on the owner's PC and pushed to the private repository; it is **not released** (no release unless the owner asks). Open items for it are in section 0a below.
 
 Before that, **version 1.2.2** (sync fixes: independent Library search and sidebar filter, *Clear filters*, manual Sync reconciles the whole listing, hourly background reconciliation, no overlapping syncs; see [CHANGELOG.md](../CHANGELOG.md)) is installed on the owner's PC and pushed to the private repository; it is **not released** (no release unless the owner asks).
 
@@ -22,7 +22,7 @@ This document is the handover for the next session. It holds:
 
 ---
 
-## 0a. 1.2.3 comment titles (Review)
+## 0a. 1.2.3 comment titles (Done, approved)
 
 | Item | Status |
 |---|---|
@@ -31,7 +31,8 @@ This document is the handover for the next session. It holds:
 | Only for the open gist; cancel on gist switch or panel close; cached by text fingerprint | **Done** (Rust integration tests with a fake Ollama, UI tests) |
 | Rename (never overwritten) and Regenerate in the comment's ⋯ menu; Copy, Edit and Reply unchanged | **Done** |
 | Settings → Comments: on/off, Built-in or a local model, Ollama status line | **Done** |
-| Commit, push, release | Waiting for the owner's approval |
+| Commit and push | **Done** (approved 8 December 2026) |
+| Release | Not planned unless the owner asks |
 | Comment search including titles | **Idea**: GistDock has no comment search; comments are fetched from GitHub when the panel opens and not stored. It would need a local comment cache first. |
 | Titles in the Comments tab count or the sidebar | **Decided: no** for now (keeps the approved UI unchanged) |
 

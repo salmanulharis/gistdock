@@ -13,7 +13,7 @@ A modern, lightweight GitHub Gist manager for Windows 10 and 11. GistDock turns 
 
 **Security:** GitHub App tokens live in **Windows Credential Manager**. GitHub CLI tokens stay in memory only. Neither ever reaches the UI. The app is local-first, with no backend and no telemetry.
 
-**Status:** version 1.2.3 (local comment titles, on top of the 1.2.2 sync fixes and the approved 1.2.1 copy-first workspace) is built and installed on Windows 11; it is not committed, pushed or released yet (waiting for the owner's approval). 1.2.2 is pushed to the private repository. The latest GitHub release is `v1.2.1` (a zip with both installers and SHA-256 sums); see [CHANGELOG.md](CHANGELOG.md) and [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
+**Status:** version 1.2.3 (local comment titles, on top of the 1.2.2 sync fixes and the approved 1.2.1 copy-first workspace) is approved by the owner, installed on Windows 11 and pushed to the private repository; it is not released. The latest GitHub release is `v1.2.1` (a zip with both installers and SHA-256 sums); see [CHANGELOG.md](CHANGELOG.md) and [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
 
 **Docs:**
 - [CHANGELOG.md](CHANGELOG.md): what changed in 1.2.3, 1.2.2, 1.2.1 and 1.2.0
