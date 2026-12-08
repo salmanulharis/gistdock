@@ -118,7 +118,7 @@ function TabMenuItems({ tab, gist }: { tab: Tab; gist?: GistSummary }) {
             onSelect={() => {
               const ex = useExplorer.getState();
               ex.setScope(gist.isMine ? "mine" : "starred");
-              ex.setFilters({ query: "" });
+              ex.patchScope({ libQuery: "" });
               ex.setCursor(gist.id);
               useWorkspace.getState().openLibrary();
               setTimeout(() => document.getElementById(`lib-${gist.id}`)?.scrollIntoView({ block: "center" }), 80);

@@ -1416,3 +1416,76 @@ test.describe("copy-first workspace (1.2.1)", () => {
     expect(found).toEqual([]);
   });
 });
+
+test.describe("sync refresh", () => {
+  test("Sync updates the sidebar at once: new gists appear, deleted go, content filters see synced text", async ({ page }) => {
+    await fresh(page);
+    await openKeep(page, "g00001");
+    const nav = page.getByRole("navigation", { name: "Gist explorer" });
+    await expect(qrow(page, "g00002")).toBeVisible();
+    // An active content filter that nothing matches yet (results cached by the UI).
+    await nav.getByLabel("Filter gists").fill("zebra_synced_token");
+    await expect(nav.getByText("No gists match.")).toBeVisible();
+    await expect.poll(async () => (await calls(page)).includes("search_content")).toBe(true);
+    // Meanwhile on GitHub: a gist is created (matching only by content beyond its
+    // preview lines) and one is deleted.
+    await page.evaluate(() => {
+      const w = window as unknown as { __remote: { add: (g: unknown) => void; remove: (id: string) => void } };
+      const now = new Date().toISOString();
+      w.__remote.add({ id: "gnew01", description: "Fresh from GitHub", public: false, createdAt: now, updatedAt: now, files: [{ filename: "fresh.md", language: "Markdown", content: `# Fresh\n${"intro line\n".repeat(10)}zebra_synced_token here\n` }], isStarred: false, favorite: false, comments: 0 });
+      w.__remote.remove("g00002");
+    });
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: /Sync now/ }).click();
+    await expect(qrow(page, "gnew01")).toBeVisible();
+    await nav.getByRole("button", { name: "Clear filter", exact: true }).click();
+    await expect(qrow(page, "gnew01")).toBeVisible();
+    await expect(qrow(page, "g00002")).toHaveCount(0);
+  });
+});
+
+test.describe("search and filter independence (1.2.2)", () => {
+  test("a Library search never filters the sidebar, and the sidebar filter never filters the Library", async ({ page }) => {
+    await fresh(page);
+    await openKeep(page, "g00001");
+    const nav = page.getByRole("navigation", { name: "Gist explorer" });
+    await lib(page);
+    await page.getByLabel("Search the library").fill("needle_13");
+    await page.getByRole("tablist", { name: "Open tabs" }).getByRole("tab").nth(1).click();
+    // The sidebar is untouched: empty filter, every gist listed, no "N of M" line.
+    await expect(nav.getByLabel("Filter gists")).toHaveValue("");
+    await expect(qrow(page, "g00002")).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
+    // Filtering the sidebar leaves the Library's search (and its browse list) alone.
+    await nav.getByLabel("Filter gists").fill("Fixture gist 3");
+    await expect(qrow(page, "g00002")).toHaveCount(0);
+    await lib(page);
+    await expect(page.getByLabel("Search the library")).toHaveValue("needle_13");
+    await page.getByLabel("Search the library").fill("");
+    await expect(row(page, "g00002")).toBeVisible();
+    // ...and both survive a restart separately.
+    await page.waitForTimeout(1500); // debounced workspace save
+    await page.reload();
+    await expect(page.getByLabel("Search the library")).toHaveValue("");
+    await page.getByRole("tablist", { name: "Open tabs" }).getByRole("tab").nth(1).click();
+    await expect(page.getByRole("navigation", { name: "Gist explorer" }).getByLabel("Filter gists")).toHaveValue("Fixture gist 3");
+  });
+
+  test("active sidebar filters are counted and cleared in one click; sort is kept", async ({ page }) => {
+    await fresh(page);
+    await openKeep(page, "g00001");
+    const nav = page.getByRole("navigation", { name: "Gist explorer" });
+    await nav.getByRole("button", { name: /filter/i }).first().click();
+    await page.getByRole("combobox", { name: "Sort by" }).click();
+    await page.getByRole("option", { name: /created/i }).click();
+    await page.keyboard.press("Escape");
+    await nav.getByLabel("Filter gists").fill("Fixture gist 3");
+    await expect(nav.getByText(/^\d+ of 16 gists$/)).toBeVisible();
+    await nav.getByRole("button", { name: "Clear filters" }).click();
+    await expect(nav.getByLabel("Filter gists")).toHaveValue("");
+    await expect(nav.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
+    await expect(qrow(page, "g00002")).toBeVisible();
+    await nav.getByRole("button", { name: /filter/i }).first().click();
+    await expect(page.getByRole("combobox", { name: "Sort by" })).toContainText(/created/i);
+  });
+});

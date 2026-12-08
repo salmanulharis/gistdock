@@ -1,6 +1,6 @@
-# Features (1.2.1: copy-first workspace)
+# Features (1.2.2: copy-first workspace, sync fixes)
 
-This file describes what is implemented in version 1.2.1 (built and installed on 2 December 2026, not released). What changed since 1.1.0 is in [CHANGELOG.md](../CHANGELOG.md); open items are in [NEXT_STEPS.md](NEXT_STEPS.md).
+This file describes what is implemented in version 1.2.2 (built and installed on 8 December 2026, not released; 1.2.1 is the GitHub release `v1.2.1`). What changed since 1.1.0 is in [CHANGELOG.md](../CHANGELOG.md); open items are in [NEXT_STEPS.md](NEXT_STEPS.md).
 
 ## Layout
 
@@ -93,7 +93,7 @@ Library   sections and collections │ All gists · search field · Sort · Filt
 
 ## Gist sidebar
 
-- **Header:** a filter field ("Filter 104 gists", content search included) with **one Sort and filter button** (sort, group, visibility, starred, language, tags, collections, files, dates; active filters show as chips), then scope tabs **All · Starred · Favorites · Recent** with counts.
+- **Header:** a filter field ("Filter 104 gists", content search included) with **one Sort and filter button** (sort, group, visibility, starred, language, tags, collections, files, dates; active filters show as chips), then scope tabs **All · Starred · Favorites · Recent** with counts. While the filter hides gists, a line shows "N of M gists" with **Clear filters** (clears the text and filter chips, keeps sort and grouping). The sidebar's filter text is its own: a Library search never filters the sidebar, and the sidebar filter never filters the Library.
 - **Rows (Comfortable):** the title at 14/20 px regular, up to two lines, with the date on the right; a language label (MD, JS, SQL…) only when it isn't plain text, then star and bookmark markers. A content match shows its line under the title, unless the title already explains the match. **Compact** (*Settings → Library → Rows*): one-line rows; the full title is in the tooltip and the accessible name.
 - **Copy:** a 24 px Copy button replaces the date on hover, on keyboard focus and on the open gist. It uses the same byte-exact copy as everywhere; **Ctrl+Enter** copies the focused row (named on the row for screen readers).
 - **One selected state:** the open gist has a subtle fill and an accent pill. Keyboard focus is a 2 px accent ring, shown only while the list is driven from the keyboard.
@@ -136,7 +136,7 @@ Editor-reserved keys (Ctrl+C/V/X/A/Z/Y/F/D/Shift+L/…) are never taken while ty
 ## Unchanged from 1.0
 
 - GitHub App device flow; tokens in Credential Manager; refresh without a client secret.
-- Sync with ETags, `since`, rate-limit handling and offline cache.
+- Sync with ETags, `since`, rate-limit handling and offline cache. Every manual Sync (sync footer, account menu, tray, Ctrl+R) reconciles the whole listing, so new, changed and deleted gists show at once; background syncs reconcile deletions hourly. Syncs never overlap.
 - Comments with @mention replies; collections and smart collections, tags, favorites (now with a **bookmark** icon; 📌 means a pinned tab).
 - Activity log, settings, metadata backup and restore, tray, autostart, global quick-access window, NSIS and MSI installers.
 

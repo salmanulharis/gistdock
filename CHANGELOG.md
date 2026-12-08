@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.2 (8 December 2026, not released)
+
+Synchronization fixes. The approved UI is unchanged; the only visible addition is a **Clear filters** link in the gist sidebar's existing "N of M gists" line.
+
+### Root cause (investigated against the real account)
+GitHub, the local database and the sidebar were compared: the database matched GitHub exactly (same ids and `updated_at`) and the sidebar refreshed after every sync, both with the window open and closed to the tray. What made the latest gists look missing:
+- **The Library search silently filtered the sidebar.** Both used one shared, persisted text. A Library search (here `aud`) stayed applied to the sidebar, even after a restart, and hid the newest gists.
+- **Manual Sync never removed deleted gists.** Every manual Sync (sync footer, account menu, tray, Ctrl+R) was incremental (`/gists?since=`), which cannot report deletions; only the daily full sync removed them.
+- **Content matches went stale after a sync.** While a filter or Library search was active, content-search results were not refreshed after a sync, so a synced gist that matched only by its contents stayed hidden.
+
+### Fixed
+- **Library search and sidebar filter are independent.** Each has its own text (per section), remembered separately; sort, filters and grouping stay shared preferences. One-time update: a saved shared text moves to the Library search (it almost always came from there); the sidebar starts unfiltered.
+- **Active sidebar filters are easy to spot and clear:** whenever the filter hides gists, the "N of M gists" line shows a **Clear filters** link that clears the text and filter chips and keeps sort and grouping.
+- **Every manual Sync reconciles the whole listing**, so new, changed and deleted gists all show at once. Unchanged listing pages are conditional `304`s, which don't count against the API rate limit. Shift+click is still the explicit full sync that is always logged.
+- **Background syncs reconcile deletions hourly** (was every 24 h); between those they stay incremental.
+- **No overlapping syncs:** a manual Sync that arrives while another sync (background or *Cache contents*) runs now waits for it and then runs once, instead of being dropped; a second request from the tray or Ctrl+R while one is pending is ignored.
+- **Accurate counts:** a sync reports only gists that are new or changed (by `updated_at`), so re-downloaded but unchanged listing pages no longer show as "100 fetched".
+- **Content search** results (sidebar filter, Library search, Search tabs) refresh after every sync.
+
 ## 1.2.1 (2 December 2026, GitHub release `v1.2.1`)
 
 A copy-first workspace (approved design B "Fixed header" from [docs/design/gist-workspace-2026-12-02.html](docs/design/gist-workspace-2026-12-02.html)). 1.2.0 reduced the clutter but its centred 680 px column made the reader feel like an article page. The sidebar, tabs, Library, search, comments, history, editing and the responsive details panel are unchanged.

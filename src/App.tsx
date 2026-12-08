@@ -176,7 +176,9 @@ function MainApp() {
   const onCommand = React.useCallback((cmd: string) => {
     const ws = useWorkspace.getState();
     if (cmd === "new-gist") ws.openNew();
-    else if (cmd === "sync") syncRef.current.mutate(false);
+    else if (cmd === "sync") {
+      if (!syncRef.current.isPending) syncRef.current.mutate(false); // one request at a time
+    }
     else if (cmd.startsWith("open:")) ws.openGist(cmd.slice(5), "permanent");
   }, []);
   useBackendEvents(onCommand);

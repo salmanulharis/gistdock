@@ -930,7 +930,10 @@ pub struct SyncInfo {
 #[tauri::command]
 pub async fn sync_now(app: AppHandle, state: State<'_, AppState>, full: Option<bool>) -> Cmd<SyncInfo> {
     let emit = emit_sync(&app);
-    let r = sync::run_sync(&state, full.unwrap_or(false), &emit).await;
+    // Only the user starts this command (Sync button, menu, tray, command):
+    // always reconcile the whole listing so deletions show up at once too.
+    let kind = if full.unwrap_or(false) { sync::SyncKind::Full } else { sync::SyncKind::Manual };
+    let r = sync::run_sync_when_free(&state, kind, &emit).await;
     emit_data(&app);
     let r = watch_auth(&app, r);
     // Errors are reported through the status (also returned) — don't fail the call

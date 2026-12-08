@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_FILTERS } from "./gist";
 import { buildCreateInput, buildEditInput, draftFromDetail, isDraftDirty, newDraft, newFile, validateDraft } from "./draft";
 import { groupRows } from "./explorer";
 import { DEFAULT_SHORTCUTS, FIXED_SHORTCUTS, LIST_KEYS, findConflicts } from "./shortcuts";
 import { migrateSettings } from "@/stores/settings";
+import { migrateScopes, type ScopeState } from "@/stores/explorer";
 import type { GistDetail, GistSummary } from "./types";
 
 function detail(files: { name: string; content: string | null; truncated?: boolean }[]): GistDetail {
@@ -126,5 +128,27 @@ describe("settings migration (v1.0 → v1.1)", () => {
   });
   it("does not override new keys that already exist", () => {
     expect(migrateSettings({ sidebarWidth: 250, explorerWidth: 300 } as never).explorerWidth).toBe(300);
+  });
+});
+
+describe("explorer state migration (1.2.2: Library search apart from the sidebar filter)", () => {
+  const old = {
+    mine: { filters: { ...DEFAULT_FILTERS, query: "aud", sort: "created", languages: ["PHP"] }, group: "none", collapsed: [], scrollTop: 0 },
+  } as unknown as Partial<Record<"mine", ScopeState>>;
+
+  it("moves the shared text to the Library search and keeps the preferences", () => {
+    const m = migrateScopes(old, 1).mine!;
+    expect(m.libQuery).toBe("aud");
+    expect(m.filters.query).toBe("");
+    expect(m.filters.sort).toBe("created");
+    expect(m.filters.languages).toEqual(["PHP"]);
+    expect(m.group).toBe("none");
+  });
+
+  it("leaves already-migrated state alone", () => {
+    const now = { mine: { ...old.mine!, filters: { ...old.mine!.filters, query: "sidebar" }, libQuery: "library" } };
+    const m = migrateScopes(now, 2).mine!;
+    expect(m.filters.query).toBe("sidebar");
+    expect(m.libQuery).toBe("library");
   });
 });

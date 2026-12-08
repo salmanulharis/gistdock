@@ -15,7 +15,10 @@ export interface LibrarySearch {
 const DEFAULT_LIB_SEARCH: LibrarySearch = { matchCase: false, wholeWord: false, within: "all", collapsed: [] };
 
 export interface ScopeState {
+  /** The gist sidebar's filter (its text is `filters.query`); sort and filters are shared with the Library. */
   filters: Filters;
+  /** The Library's own search text (1.2.2: independent of the sidebar filter). */
+  libQuery: string;
   group: GroupKey;
   collapsed: string[];
   scrollTop: number;
@@ -23,6 +26,7 @@ export interface ScopeState {
 
 export const defaultScopeState = (scope: Scope): ScopeState => ({
   filters: { ...DEFAULT_FILTERS },
+  libQuery: "",
   group: scope === "recent" || scope === "copied" ? "none" : "date",
   collapsed: [],
   scrollTop: 0,
@@ -36,7 +40,11 @@ function stableDefault(scope: Scope): ScopeState {
   return d;
 }
 
+/** 2 (1.2.2): Library search text is stored apart from the sidebar filter. */
+const PERSIST_VERSION = 2;
+
 export interface ExplorerPersisted {
+  version?: number;
   scope: Scope;
   scopes: Partial<Record<Scope, ScopeState>>;
   browseView: ViewMode;
@@ -113,7 +121,7 @@ export const useExplorer = create<ExplorerStore>((set, get) => ({
     if (!p) return;
     set({
       scope: (p.scope as Scope) ?? "mine",
-      scopes: p.scopes ?? {},
+      scopes: migrateScopes(p.scopes ?? {}, p.version ?? 1),
       browseView: p.browseView === "list" ? "list" : "cards",
       collectionsOpen: p.collectionsOpen ?? true,
       recentSearches: Array.isArray(p.recentSearches) ? p.recentSearches.slice(0, 10) : [],
@@ -123,6 +131,23 @@ export const useExplorer = create<ExplorerStore>((set, get) => ({
   },
   persisted: () => {
     const { scope, scopes, browseView, collectionsOpen, recentSearches, libGroup, libSearch } = get();
-    return { scope, scopes, browseView, collectionsOpen, recentSearches, libGroup, libSearch };
+    return { version: PERSIST_VERSION, scope, scopes, browseView, collectionsOpen, recentSearches, libGroup, libSearch };
   },
 }));
+
+/**
+ * Before 1.2.2 the Library search and the sidebar filter shared one text, so a
+ * Library search silently filtered the sidebar (even after a restart). That
+ * text was almost always typed in the Library: it moves to the Library search;
+ * sort, filters and grouping (intentional preferences) are kept as they are.
+ */
+export function migrateScopes(scopes: Partial<Record<Scope, ScopeState>>, version: number): Partial<Record<Scope, ScopeState>> {
+  const out: Partial<Record<Scope, ScopeState>> = {};
+  for (const [k, v] of Object.entries(scopes) as [Scope, ScopeState | undefined][]) {
+    if (!v) continue;
+    const filters = { ...DEFAULT_FILTERS, ...v.filters };
+    if (version < 2) out[k] = { ...v, filters: { ...filters, query: "" }, libQuery: filters.query ?? "" };
+    else out[k] = { ...v, filters, libQuery: typeof v.libQuery === "string" ? v.libQuery : "" };
+  }
+  return out;
+}

@@ -169,6 +169,143 @@ async fn incremental_sync_uses_since() {
     assert_eq!(state.db.list_summaries("octo").unwrap().len(), 2);
 }
 
+/// Regression (1.2.1): a manual Sync was incremental, so gists deleted on
+/// GitHub stayed in the sidebar until the next daily full sync. A manual sync
+/// reconciles the whole listing: new gists appear and deleted ones go at once.
+#[tokio::test]
+async fn manual_sync_reconciles_creates_and_deletions_at_once() {
+    let mut server = Server::new_async().await;
+    let base = server.url();
+    let _user = mock_user(&mut server).await;
+    let _starred = server.mock("GET", "/gists/starred").match_query(Matcher::Any).with_body("[]").create_async().await;
+    let first = server
+        .mock("GET", "/gists")
+        .match_query(Matcher::Exact("per_page=100".into()))
+        .with_header("etag", "\"v1\"")
+        .with_body(
+            serde_json::json!([
+                gist_json(&base, "keep", "2024-02-01T00:00:00Z", &[]),
+                gist_json(&base, "gone", "2024-01-01T00:00:00Z", &[])
+            ])
+            .to_string(),
+        )
+        .create_async()
+        .await;
+    let state = state_for(&server, None).await;
+    sync::run_sync(&state, true, &no_emit()).await.unwrap();
+    first.remove_async().await;
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+
+    // On GitHub: "new" created, "gone" deleted. An incremental (since=) request
+    // would only ever report "new"; the manual sync must not use it.
+    let since = server
+        .mock("GET", "/gists")
+        .match_query(Matcher::Regex("since=".into()))
+        .with_body(serde_json::json!([gist_json(&base, "new", "2024-03-01T00:00:00Z", &[])]).to_string())
+        .expect(0)
+        .create_async()
+        .await;
+    let full = server
+        .mock("GET", "/gists")
+        .match_query(Matcher::Exact("per_page=100".into()))
+        .match_header("if-none-match", "\"v1\"")
+        .with_header("etag", "\"v2\"")
+        .with_body(
+            serde_json::json!([
+                gist_json(&base, "new", "2024-03-01T00:00:00Z", &[]),
+                gist_json(&base, "keep", "2024-02-01T00:00:00Z", &[])
+            ])
+            .to_string(),
+        )
+        .expect(1)
+        .create_async()
+        .await;
+    assert!(sync::run_sync_kind(&state, sync::SyncKind::Manual, &no_emit()).await.unwrap());
+    full.assert_async().await;
+    since.assert_async().await;
+    let ids: Vec<String> = state.db.list_summaries("octo").unwrap().into_iter().map(|g| g.id).collect();
+    assert_eq!(ids, vec!["new".to_string(), "keep".to_string()]);
+    assert_eq!(state.sync.status().removed, 1);
+}
+
+/// A manual sync requested while another sync runs is neither dropped nor run
+/// alongside it: it waits, then runs once.
+#[tokio::test]
+async fn manual_sync_waits_for_a_running_sync_instead_of_overlapping() {
+    let mut server = Server::new_async().await;
+    let base = server.url();
+    let _user = mock_user(&mut server).await;
+    let _starred = server.mock("GET", "/gists/starred").match_query(Matcher::Any).with_body("[]").create_async().await;
+    let listing = server
+        .mock("GET", "/gists")
+        .match_query(Matcher::Exact("per_page=100".into()))
+        .with_body(serde_json::json!([gist_json(&base, "a", "2024-02-01T00:00:00Z", &[])]).to_string())
+        .expect(1)
+        .create_async()
+        .await;
+    let state = state_for(&server, None).await;
+    let hold = state.sync.hold_for_test();
+    // While "another sync" runs, a plain run is refused (no overlap)...
+    assert!(!sync::run_sync_kind(&state, sync::SyncKind::Manual, &no_emit()).await.unwrap());
+    // ...and the manual request waits for it, then runs.
+    let release = tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        drop(hold);
+    });
+    let t0 = std::time::Instant::now();
+    assert!(sync::run_sync_when_free(&state, sync::SyncKind::Manual, &no_emit()).await.unwrap());
+    assert!(t0.elapsed() >= std::time::Duration::from_millis(350), "it waited for the running sync");
+    release.await.unwrap();
+    listing.assert_async().await;
+    assert_eq!(state.db.list_summaries("octo").unwrap().len(), 1);
+}
+
+/// Background syncs reconcile deletions hourly (was daily); an unchanged page
+/// re-downloaded by a reconciliation counts as zero changes.
+#[tokio::test]
+async fn background_sync_reconciles_deletions_after_an_hour() {
+    let mut server = Server::new_async().await;
+    let base = server.url();
+    let _user = mock_user(&mut server).await;
+    let _starred = server.mock("GET", "/gists/starred").match_query(Matcher::Any).with_body("[]").create_async().await;
+    let two = serde_json::json!([gist_json(&base, "keep", "2024-02-01T00:00:00Z", &[]), gist_json(&base, "gone", "2024-01-01T00:00:00Z", &[])]);
+    let first = server.mock("GET", "/gists").match_query(Matcher::Exact("per_page=100".into())).with_body(two.to_string()).create_async().await;
+    let state = state_for(&server, None).await;
+    sync::run_sync(&state, true, &no_emit()).await.unwrap();
+    first.remove_async().await;
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+
+    // Within the hour: incremental only, deletions not yet visible to it.
+    let inc = server
+        .mock("GET", "/gists")
+        .match_query(Matcher::Regex("since=".into()))
+        .with_body("[]")
+        .expect(1)
+        .create_async()
+        .await;
+    sync::run_sync(&state, false, &no_emit()).await.unwrap();
+    inc.assert_async().await;
+    inc.remove_async().await;
+    assert_eq!(state.db.list_summaries("octo").unwrap().len(), 2);
+
+    // Over an hour since the last full sync: the background sync reconciles.
+    let old = (chrono::Utc::now() - chrono::Duration::minutes(61)).to_rfc3339();
+    state.db.kv_set("sync.octo.last_full", &old).unwrap();
+    let full = server
+        .mock("GET", "/gists")
+        .match_query(Matcher::Exact("per_page=100".into()))
+        .with_body(serde_json::json!([gist_json(&base, "keep", "2024-02-01T00:00:00Z", &[])]).to_string())
+        .expect(1)
+        .create_async()
+        .await;
+    sync::run_sync(&state, false, &no_emit()).await.unwrap();
+    full.assert_async().await;
+    let ids: Vec<String> = state.db.list_summaries("octo").unwrap().into_iter().map(|g| g.id).collect();
+    assert_eq!(ids, vec!["keep".to_string()]);
+    let st = state.sync.status();
+    assert_eq!((st.changed, st.removed), (0, 1), "unchanged gist re-downloaded is not a change");
+}
+
 #[tokio::test]
 async fn truncated_file_is_completed_from_raw_url() {
     let mut server = Server::new_async().await;

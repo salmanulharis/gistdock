@@ -13,7 +13,7 @@ import {
   StarIcon,
   XIcon,
 } from "lucide-react";
-import { displayTitle, gistTitle, parseQuery, primaryLanguage, type SortKey } from "@/lib/gist";
+import { DEFAULT_FILTERS, displayTitle, gistTitle, parseQuery, primaryLanguage, type SortKey } from "@/lib/gist";
 import { languageBadge } from "@/lib/languages";
 import { groupRows, rowKey, showHitLine, type ExplorerRow, type GroupKey } from "@/lib/explorer";
 import type { GistSummary } from "@/lib/types";
@@ -465,8 +465,20 @@ export function Explorer({ variant = "overlay" }: { variant?: "overlay" | "docke
         )}
         <FilterChips filters={ss.filters} onChange={(p) => ex.setFilters(p)} collections={collections} />
         {filtered && (
-          <div className="px-1 text-[12px] text-muted-foreground" aria-live="polite">
-            {results.length.toLocaleString()} of {scoped.length.toLocaleString()} gists
+          <div className="flex items-baseline gap-2 px-1 text-[12px] text-muted-foreground">
+            <span aria-live="polite">
+              {results.length.toLocaleString()} of {scoped.length.toLocaleString()} gists
+            </span>
+            {/* One click shows everything again; sort and grouping (preferences) stay. */}
+            <button
+              onClick={() => {
+                setQ("");
+                ex.setFilters({ ...DEFAULT_FILTERS, sort: ss.filters.sort, sortDir: ss.filters.sortDir });
+              }}
+              className="rounded text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Clear filters
+            </button>
           </div>
         )}
       </div>

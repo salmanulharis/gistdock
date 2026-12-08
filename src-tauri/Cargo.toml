@@ -1,6 +1,6 @@
 [package]
 name = "gistdock"
-version = "1.2.1"
+version = "1.2.2"
 description = "GistDock — a modern GitHub Gist manager for Windows"
 authors = ["GistDock contributors"]
 edition = "2021"

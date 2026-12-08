@@ -13,10 +13,10 @@ A modern, lightweight GitHub Gist manager for Windows 10 and 11. GistDock turns 
 
 **Security:** GitHub App tokens live in **Windows Credential Manager**. GitHub CLI tokens stay in memory only. Neither ever reaches the UI. The app is local-first, with no backend and no telemetry.
 
-**Status:** version 1.2.1 (copy-first workspace: fixed header, left-aligned full-width content, Raw · Preview · Code) is approved by the owner, installed on Windows 11, and published as the private GitHub release `v1.2.1` (a zip with both installers and SHA-256 sums); see [CHANGELOG.md](CHANGELOG.md) and [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
+**Status:** version 1.2.2 (sync fixes on top of the approved 1.2.1 copy-first workspace) is installed on Windows 11 and pushed to the private repository; it is not released. The latest GitHub release is `v1.2.1` (a zip with both installers and SHA-256 sums); see [CHANGELOG.md](CHANGELOG.md) and [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
 
 **Docs:**
-- [CHANGELOG.md](CHANGELOG.md): what changed in 1.2.1 and 1.2.0
+- [CHANGELOG.md](CHANGELOG.md): what changed in 1.2.2, 1.2.1 and 1.2.0
 - [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md): roadmap, open items, release steps
 - [docs/design/ui-refinement-2026-12-02.html](docs/design/ui-refinement-2026-12-02.html): the approved design B mockups (open in a browser)
 - [docs/FEATURES.md](docs/FEATURES.md): features
@@ -31,7 +31,7 @@ A modern, lightweight GitHub Gist manager for Windows 10 and 11. GistDock turns 
 
 Installers are not committed to this repository. Build them yourself (see [Development](#development)) or use a copy you already have.
 
-1. Run `GistDock_1.2.1_x64-setup.exe`. It's a per-user install and needs no admin rights. The MSI works too.
+1. Run `GistDock_1.2.2_x64-setup.exe`. It's a per-user install and needs no admin rights. The MSI works too.
 2. Sign in, either way:
    - **GitHub CLI:** if `gh auth status` shows you logged in, click **Connect with GitHub CLI** ([details](docs/GITHUB_CLI.md)).
    - **GitHub App:** paste a client ID ([setup guide](docs/GITHUB_APP_SETUP.md)), unless the build has one built in, then click **Sign in with GitHub** and enter the code on github.com.

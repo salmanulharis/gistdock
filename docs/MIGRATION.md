@@ -85,6 +85,12 @@ No key is removed. Tabs, drafts, collections, favorites, the cache and credentia
 
 A verified copy of the database was taken before installing 1.2.0: `baseline/pre-1.2.0-20261202/` (local only). It holds the raw files and a `VACUUM INTO` copy made while 1.1.0 was running: `PRAGMA integrity_check` = ok, schema v2, 105 gist rows, 0 drafts.
 
+## 1.2.2: sync fixes (same data, no database change)
+
+Schema **v2** is unchanged. One-time update of the saved workspace (explorer state `version: 2`): before 1.2.2 the Library search and the gist sidebar filter shared one text per section. That text moves to the Library search, and the sidebar filter starts empty. Sort, filters, grouping and every other setting are kept. Tabs and drafts are untouched.
+
+**Rolling back to 1.2.1** is safe: 1.2.1 ignores the new `libQuery` field and `version` marker and shows the sidebar filter text as its shared search (empty after the update).
+
 ## 1.2.1: copy-first workspace (same data, no database change)
 
 Only the user interface changes; schema **v2**, GitHub, sign-in, sync and copy are untouched. On the first start a one-time settings update runs (marker `uiLayout: 3`; from 1.1 it includes the 1.2.0 update too):

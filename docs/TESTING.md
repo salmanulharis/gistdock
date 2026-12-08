@@ -9,7 +9,35 @@ pnpm test:native      # real WebView2 app, isolated e2e build   — 5 checks
 pnpm test:all         # typecheck + unit + rust + ui
 ```
 
-## Latest verified results (2 December 2026, version 1.2.1, copy-first workspace)
+## Latest verified results (8 December 2026, version 1.2.2, sync fixes)
+
+| Suite | Result |
+|---|---|
+| `pnpm typecheck` | Pass |
+| `pnpm test` (Vitest) | 80 / 80 passed, 5 files (2 new: the one-time explorer-state migration) |
+| `pnpm test:rust` | 69 passed, 0 failed, 1 ignored (the opt-in live test). 3 new sync tests, see below |
+| `pnpm test:ui` (Playwright + Edge) | 74 / 74 passed in 3.7 min (71 existing plus 3 new). One earlier full run failed only the 5,000-gist timing check (< 150 ms per tab switch) while a native build was compiling in parallel; it passed alone and in every later full run. |
+| `pnpm test:native` (real WebView2, isolated e2e build) | 5 / 5 passed |
+
+**Root-cause investigation (read-only):** the owner's GitHub listing (`gh api /gists`, GET only) was compared with a copy of the local database: the same 108 owned gists, ids and `updated_at`. In the real WebView2 app (isolated e2e build), a gist written into its database followed by `sync_now` appeared in the sidebar at once, both with the window open and closed to the tray. The saved workspace held the shared filter text `aud` (from a Library search), which hid the two newest gists in the sidebar.
+
+**New tests (1.2.2):**
+- Rust: a manual sync reconciles the whole listing, so a new gist appears and a deleted one goes at once (failed on the old code, which made only the incremental request); a manual sync that meets a running sync waits and then runs once, with no overlap; background syncs reconcile deletions once the last full sync is over an hour old, and an unchanged gist on a re-downloaded page counts as no change.
+- UI: after *Sync now*, the sidebar shows a new gist, drops a deleted one, and an active content filter finds text that arrived with the sync (failed without the content-search refresh); a Library search never filters the sidebar and the sidebar filter never filters the Library, separately across a restart; *Clear filters* appears only while gists are hidden, clears the text and chips, and keeps the sort.
+- Vitest: the saved shared text moves to the Library search and the preferences are kept; already-migrated state is left alone.
+
+### Installed 1.2.2 on the real library (8 December 2026)
+
+Backup first: `baseline/pre-1.2.2-20261208-1753/` (local only): the raw files of the data folder (PowerShell copy) and a `VACUUM INTO` copy, `integrity_check` = ok, 109 gist rows, 0 drafts. Installed over 1.2.1 (NSIS `/S`, per-user); the uninstall entry shows 1.2.2. On the first start (checked through the debugging port, then restarted normally without it): version 1.2.2, the sidebar filter empty with both gists created that day listed, the Library search holding the migrated `aud`. Afterwards `quick_check` = ok, 109 gist rows.
+
+Installers built from the 1.2.2 working tree (not released):
+
+```
+b721acdadedbe063b9b7ccfbc6f7f3b2a3281e1421e1f84b0ac4ac2fe09a2cf7  GistDock_1.2.2_x64-setup.exe
+5828b8607302b30b62640da803b7db31f4596fc3322c46b6883522140cfccdd1  GistDock_1.2.2_x64_en-US.msi
+```
+
+## Previous: version 1.2.1 (2 December 2026, copy-first workspace)
 
 | Suite | Result |
 |---|---|

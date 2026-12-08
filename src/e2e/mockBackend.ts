@@ -180,6 +180,17 @@ export function install() {
   const w = window as unknown as Json & { __copies: Json[]; __calls: string[]; __failDraftSaves?: boolean; __conflictNext?: boolean };
   w.__copies = [];
   w.__calls = [];
+  // Simulates changes made on GitHub that the next sync brings into the local cache.
+  (w as Json).__remote = {
+    add: (g: FGist) => {
+      gists.unshift(g);
+      persistGists();
+    },
+    remove: (id: string) => {
+      gists = gists.filter((g) => g.id !== id);
+      persistGists();
+    },
+  };
 
   // Auth scenarios: ?auth=signed_out starts on the welcome screen; ?gh=none|signedout|single|multi
   // selects what GitHub CLI reports (changeable at runtime via window.__gh); ?clientid=none hides
@@ -219,7 +230,7 @@ export function install() {
       const byId = (id: unknown) => gists.find((g) => g.id === id);
       switch (cmd) {
         case "app_info":
-          return { version: "1.2.1-e2e", dataDir: "(mock)", clientIdSource: qs.get("clientid") === "none" ? null : "settings", buildClientId: false, startMinimized: false, schemaVersion: 2, e2e: true };
+          return { version: "1.2.2-e2e", dataDir: "(mock)", clientIdSource: qs.get("clientid") === "none" ? null : "settings", buildClientId: false, startMinimized: false, schemaVersion: 2, e2e: true };
         case "app_ready":
         case "record_view":
         case "ack_quit":
@@ -273,6 +284,9 @@ export function install() {
           return { version: args.sha, files: detail(byId(String(args.id))!, usage).files };
         case "sync_status":
         case "sync_now":
+          // Like the real backend: after a sync the local cache changed, tell the UI.
+          if (cmd === "sync_now")
+            setTimeout(() => void (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: Json) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "data://changed", payload: null }));
           return { status: { state: "idle", phase: null, done: 0, total: 0, lastSyncedAt: new Date().toISOString(), lastError: null, changed: 0, removed: 0 }, rateLimit: { remaining: 4999, limit: 5000, resetEpoch: 0 } };
         case "index_stats":
           return { gists: gists.length, indexed: gists.length - 3, pending: 3, unindexableFiles: 0 };

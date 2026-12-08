@@ -588,7 +588,8 @@ function LibraryCards({ gists, collections, listRef }: { gists: GistSummary[]; c
 }
 
 export function LibraryTab({ active = true }: { active?: boolean }) {
-  const { scope, scopeState: ss, scoped, results, isLoading, collections } = useExplorerResults();
+  // The Library has its own search: the sidebar's filter text never applies here.
+  const { scope, scopeState: ss, scoped, results, isLoading, collections } = useExplorerResults({ withQuery: false });
   const settings = useSettings((s) => s.settings);
   const libSearch = useExplorer((s) => s.libSearch);
   const libGroup = useExplorer((s) => s.libGroup);
@@ -602,10 +603,10 @@ export function LibraryTab({ active = true }: { active?: boolean }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
   const searchRef = React.useRef<SearchResultsHandle>(null);
-  const [q, setQ] = React.useState(ss.filters.query);
+  const [q, setQ] = React.useState(ss.libQuery);
   React.useEffect(() => {
-    if (document.activeElement !== inputRef.current || !ss.filters.query) setQ(ss.filters.query);
-  }, [ss.filters.query, scope]);
+    if (document.activeElement !== inputRef.current || !ss.libQuery) setQ(ss.libQuery);
+  }, [ss.libQuery, scope]);
   React.useEffect(() => {
     if (active && useExplorer.getState().consumeFocus("library")) {
       inputRef.current?.focus();
@@ -627,7 +628,7 @@ export function LibraryTab({ active = true }: { active?: boolean }) {
     return () => window.removeEventListener("keydown", h);
   }, [active]);
 
-  const query = ss.filters.query;
+  const query = ss.libQuery;
   const searching = query.trim().length > 0;
   const scopeLabel = scope.startsWith("collection:")
     ? (collections.find((c) => `collection:${c.id}` === scope)?.name ?? "Collection")
@@ -646,8 +647,12 @@ export function LibraryTab({ active = true }: { active?: boolean }) {
   };
   const setSt = React.useCallback((p: Partial<SearchState>) => {
     const e = useExplorer.getState();
-    if (p.query !== undefined) e.setFilters({ query: p.query });
-    if (p.filters) e.setFilters(p.filters);
+    if (p.query !== undefined) e.patchScope({ libQuery: p.query });
+    if (p.filters) {
+      // Never the sidebar's filter text: the Library search has its own.
+      const { query: _ignored, ...rest } = p.filters;
+      e.setFilters(rest);
+    }
     const { matchCase, wholeWord, within, collapsed } = p;
     const lp = Object.fromEntries(Object.entries({ matchCase, wholeWord, within, collapsed }).filter(([, v]) => v !== undefined));
     if (Object.keys(lp).length) e.patchLibSearch(lp);
@@ -724,8 +729,10 @@ export function LibraryTab({ active = true }: { active?: boolean }) {
 
   const setQuery = (val: string) => {
     setQ(val);
-    ex.setFilters({ query: val });
+    ex.patchScope({ libQuery: val });
   };
+  // Resets the shared filters; keeps sort (a preference) and the sidebar's own filter text.
+  const resetFilters = () => ex.setFilters({ ...DEFAULT_FILTERS, query: ex.scopeState().filters.query, sort: ss.filters.sort, sortDir: ss.filters.sortDir });
   const openInNewTab = () => {
     useWorkspace.getState().openSearch(query, {
       newTab: true,
@@ -811,7 +818,7 @@ export function LibraryTab({ active = true }: { active?: boolean }) {
                 <FilterPopover
                   filters={ss.filters}
                   onChange={(p) => ex.setFilters(p)}
-                  onReset={() => ex.setFilters({ ...DEFAULT_FILTERS, query, sort: ss.filters.sort, sortDir: ss.filters.sortDir })}
+                  onReset={() => resetFilters()}
                   gists={scoped}
                   collections={collections}
                 />
@@ -824,7 +831,7 @@ export function LibraryTab({ active = true }: { active?: boolean }) {
                 <FilterPopover
                   filters={ss.filters}
                   onChange={(p) => ex.setFilters(p)}
-                  onReset={() => ex.setFilters({ ...DEFAULT_FILTERS, query, sort: ss.filters.sort, sortDir: ss.filters.sortDir })}
+                  onReset={() => resetFilters()}
                   gists={scoped}
                   collections={collections}
                 />

@@ -721,6 +721,22 @@ impl Db {
 
     // ------------------------------------------------------------ gists
 
+    /// How many of `gists` are new to the cache or changed on GitHub since they
+    /// were cached (by `updated_at`). A re-downloaded but unchanged listing page
+    /// counts zero, so hourly reconciliations don't report phantom changes.
+    pub fn count_changed(&self, account: &str, gists: &[ApiGist]) -> AppResult<u32> {
+        let conn = self.lock();
+        let mut stmt = conn.prepare_cached("SELECT updated_at FROM gists WHERE account = ?1 AND id = ?2")?;
+        let mut n = 0;
+        for g in gists {
+            let cached: Option<String> = stmt.query_row(params![account, g.id], |r| r.get(0)).optional()?;
+            if cached.as_deref() != Some(g.updated_at.as_str()) {
+                n += 1;
+            }
+        }
+        Ok(n)
+    }
+
     /// Inserts or updates listing metadata. Does not touch cached contents
     /// unless the gist changed (then the stale detail marker stays until the
     /// next detail fetch, which compares `detail_updated_at`).

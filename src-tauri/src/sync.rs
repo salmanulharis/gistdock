@@ -1,8 +1,9 @@
 //! GitHub ⇄ local cache synchronization and single-gist detail loading.
 //!
 //! * **Full sync** paginates every listing page with `If-None-Match`; unchanged
-//!   pages cost a free `304`. It reconciles deletions. Runs on manual refresh,
-//!   the first sync, and at most every 24 h otherwise.
+//!   pages cost a free `304`. It reconciles deletions. Runs on every manual
+//!   sync (so it always shows exactly what is on GitHub), the first sync, and
+//!   at least hourly for background syncs.
 //! * **Incremental sync** uses `GET /gists?since=` to fetch only changed gists.
 //! * **Content prefetch** loads full contents of changed gists (bounded per run
 //!   and stopped early when the rate-limit budget runs low) for offline viewing
@@ -19,7 +20,12 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
-const FULL_SYNC_EVERY_SECS: i64 = 24 * 3600;
+/// Background syncs reconcile the whole listing (deletions included) at least
+/// this often. Cheap: unchanged listing pages are conditional `304`s, which do
+/// not count against the API rate limit.
+const FULL_SYNC_EVERY_SECS: i64 = 3600;
+/// How long a manual sync waits for a running sync before giving up.
+const WAIT_FOR_RUNNING_SECS: u64 = 180;
 const PREFETCH_PER_RUN: usize = 150;
 const MIN_RATE_BUDGET: i64 = 300;
 const MAX_PAGES: usize = 300; // 30k gists
@@ -73,6 +79,19 @@ impl SyncManager {
         self.running.load(Ordering::SeqCst)
     }
 
+    /// Tests: marks a sync as running until the guard is dropped.
+    #[cfg(test)]
+    pub fn hold_for_test(self: &std::sync::Arc<Self>) -> impl Drop {
+        struct Hold(std::sync::Arc<SyncManager>);
+        impl Drop for Hold {
+            fn drop(&mut self) {
+                self.0.running.store(false, Ordering::SeqCst);
+            }
+        }
+        assert!(!self.running.swap(true, Ordering::SeqCst), "a sync is already running");
+        Hold(self.clone())
+    }
+
     pub fn init_last_synced(&self, at: Option<String>) {
         self.status.lock().unwrap_or_else(|p| p.into_inner()).last_synced_at = at;
     }
@@ -82,8 +101,40 @@ fn last_key(account: &str, which: &str) -> String {
     format!("sync.{account}.{which}")
 }
 
+/// What started a sync.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncKind {
+    /// Timer-driven: incremental (`since`), full (deletions included) at least hourly.
+    Background,
+    /// The user asked to sync: always reconciles the whole listing, so gists
+    /// deleted on GitHub disappear at once. Unchanged pages are free `304`s.
+    Manual,
+    /// Explicit full synchronization (Shift+click): also logged when nothing changed.
+    Full,
+}
+
 /// Runs a sync. Returns `Ok(false)` if another sync was already running.
 pub async fn run_sync(state: &AppState, force_full: bool, emit: &(dyn Fn(&SyncStatus) + Send + Sync)) -> AppResult<bool> {
+    run_sync_kind(state, if force_full { SyncKind::Full } else { SyncKind::Background }, emit).await
+}
+
+/// Runs a user-requested sync without ever overlapping another one: if a sync
+/// (background run or content caching) is in progress, waits for it to finish
+/// and then runs, so the request is neither dropped nor run concurrently. If
+/// another request starts first meanwhile, that run already covers this one.
+pub async fn run_sync_when_free(state: &AppState, kind: SyncKind, emit: &(dyn Fn(&SyncStatus) + Send + Sync)) -> AppResult<bool> {
+    if run_sync_kind(state, kind, emit).await? {
+        return Ok(true);
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(WAIT_FOR_RUNNING_SECS);
+    while state.sync.is_running() && std::time::Instant::now() < deadline {
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    run_sync_kind(state, kind, emit).await
+}
+
+/// Runs a sync of the given kind. Returns `Ok(false)` if another sync was already running.
+pub async fn run_sync_kind(state: &AppState, kind: SyncKind, emit: &(dyn Fn(&SyncStatus) + Send + Sync)) -> AppResult<bool> {
     let mgr = state.sync.clone();
     if mgr.running.swap(true, Ordering::SeqCst) {
         return Ok(false);
@@ -100,7 +151,7 @@ pub async fn run_sync(state: &AppState, force_full: bool, emit: &(dyn Fn(&SyncSt
         emit,
     );
 
-    let result = sync_inner(state, force_full, emit).await;
+    let result = sync_inner(state, kind, emit).await;
     match &result {
         Ok((changed, removed)) => {
             let at = now();
@@ -140,7 +191,8 @@ pub async fn run_sync(state: &AppState, force_full: bool, emit: &(dyn Fn(&SyncSt
     result.map(|_| true)
 }
 
-async fn sync_inner(state: &AppState, force_full: bool, emit: &(dyn Fn(&SyncStatus) + Send + Sync)) -> AppResult<(u32, u32)> {
+async fn sync_inner(state: &AppState, kind: SyncKind, emit: &(dyn Fn(&SyncStatus) + Send + Sync)) -> AppResult<(u32, u32)> {
+    let force_full = kind == SyncKind::Full;
     let account = state.account().await?;
     let db = &state.db;
     let mgr = &state.sync;
@@ -159,7 +211,7 @@ async fn sync_inner(state: &AppState, force_full: bool, emit: &(dyn Fn(&SyncStat
     let last_sync = db
         .kv_get(&last_key(&account, "last_sync"))?
         .and_then(|s| chrono::DateTime::parse_from_rfc3339(&s).ok());
-    let do_full = force_full
+    let do_full = kind != SyncKind::Background
         || last_full.is_none()
         || last_sync.is_none()
         || last_full.map(|t| (started.timestamp() - t.timestamp()) > FULL_SYNC_EVERY_SECS).unwrap_or(true);
@@ -189,7 +241,7 @@ async fn sync_inner(state: &AppState, force_full: bool, emit: &(dyn Fn(&SyncStat
                 .api(|t| { let gh = state.gh.clone(); let u = url.clone(); async move { gh.list_page(&u, &t, None).await } })
                 .await?;
             if let Conditional::Modified { value, next: n, .. } = page {
-                changed += value.len() as u32;
+                changed += db.count_changed(&account, &value)?;
                 db.upsert_gists(&account, &value, Some(true), None)?;
                 next = n;
             }
@@ -308,8 +360,8 @@ async fn paginate_listing(
         match page {
             Conditional::Modified { value, etag, next: n } => {
                 let page_ids: Vec<String> = value.iter().map(|g| g.id.clone()).collect();
+                fetched += db.count_changed(account, &value)?;
                 db.upsert_gists(account, &value, mine, starred)?;
-                fetched += value.len() as u32;
                 if let Some(e) = etag {
                     db.set_etag(&url, &e, &page_ids, n.as_deref())?;
                 }

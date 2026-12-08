@@ -203,6 +203,9 @@ export function useBackendEvents(onCommand?: (cmd: string) => void) {
           qc.invalidateQueries({ queryKey: qk.cacheStats });
           // Sync and content prefetch change the search index coverage.
           qc.invalidateQueries({ queryKey: ["indexStats"] });
+          // ...and what an active filter or Library search matches by content.
+          qc.invalidateQueries({ queryKey: ["contentSearch"] });
+          qc.invalidateQueries({ queryKey: ["contentSearchFull"] });
         }, 120);
       }),
       listen("auth://changed", () => {
