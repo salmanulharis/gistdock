@@ -35,12 +35,25 @@ Checked through the debugging port (then restarted normally without it; GitHub w
 - **Responsiveness while generating** (in-page probes every 250 ms): `setTimeout(0)` lateness max 3.3 ms (idle max 1.2 ms); command round trip p50 12 ms, p95 35 ms, max 47 ms (idle p95 14 ms).
 - Afterwards the provider was set back to **Built-in** and those 5 comments were reset to built-in titles: 0 AI titles stored, 25 built-in.
 
-Installers built from the 1.2.3 working tree (not released):
+**Earlier local build (not published).** Built from the 1.2.3 working tree before the commit and installed on the owner's PC (this is the build that is installed). These are **not** the release files:
 
 ```
 1924664ac295aedeece5684eefe90d81d3733d242334145a44369bc277fde35b  GistDock_1.2.3_x64-setup.exe
 04aaa2ed56a16efb226f1658ad5626c8bb84dfa62ea52e9009b775b87225c1aa  GistDock_1.2.3_x64_en-US.msi
 ```
+
+### Published release v1.2.3 (8 December 2026)
+
+Private GitHub release [`v1.2.3`](https://github.com/salmanulharis/gistdock/releases/tag/v1.2.3), marked Latest; the tag points to `ff55ee3`. The installers were built fresh with `pnpm tauri build` from that commit on a clean working tree (product and file version 1.2.3) and uploaded separately with `SHA256SUMS.txt`. All three assets were downloaded again from the release into an empty folder: `sha256sum -c SHA256SUMS.txt` passed for both installers, and both are byte-identical to the fresh build.
+
+Published release checksums (these match `SHA256SUMS.txt` in the release):
+
+```
+79109dfa422b9efa2b6d891a7de77879e17ac700f6d4d37d2b6d30d12a667699  GistDock_1.2.3_x64-setup.exe
+a8f28c6b253fadd93cbdb252275d79a5cab51c0f88dc117200c6d4223ea12ff4  GistDock_1.2.3_x64_en-US.msi
+```
+
+The two builds differ only in embedded build timestamps: they come from the same application source (only tests and docs changed between them). The installed app is the earlier local build, still version 1.2.3.
 
 ## Previous: version 1.2.2 (8 December 2026, sync fixes)
 

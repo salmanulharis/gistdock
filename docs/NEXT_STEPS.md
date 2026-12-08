@@ -1,8 +1,8 @@
 # Next steps
 
-Status as of 8 December 2026. **Version 1.2.3** (local comment titles: built-in rules by default, optional local Ollama model; see [CHANGELOG.md](../CHANGELOG.md)) is **approved by the owner**, installed on the owner's PC and pushed to the private repository; it is **not released** (no release unless the owner asks). Open items for it are in section 0a below.
+Status as of 8 December 2026. **Version 1.2.3** (local comment titles: built-in rules by default, optional local Ollama model; see [CHANGELOG.md](../CHANGELOG.md)) is **approved by the owner**, installed on the owner's PC, pushed to the private repository and published at the owner's request as the private GitHub release **`v1.2.3`** (https://github.com/salmanulharis/gistdock/releases/tag/v1.2.3; tag on `ff55ee3`; assets `GistDock_1.2.3_x64-setup.exe`, `GistDock_1.2.3_x64_en-US.msi`, `SHA256SUMS.txt`; checksums in [TESTING.md](TESTING.md#published-release-v123-8-december-2026)). Open items for it are in section 0a below.
 
-Before that, **version 1.2.2** (sync fixes: independent Library search and sidebar filter, *Clear filters*, manual Sync reconciles the whole listing, hourly background reconciliation, no overlapping syncs; see [CHANGELOG.md](../CHANGELOG.md)) is installed on the owner's PC and pushed to the private repository; it is **not released** (no release unless the owner asks).
+Before that, **version 1.2.2** (sync fixes: independent Library search and sidebar filter, *Clear filters*, manual Sync reconciles the whole listing, hourly background reconciliation, no overlapping syncs; see [CHANGELOG.md](../CHANGELOG.md)) was pushed to the private repository; it had no release of its own and is included in `v1.2.3`.
 
 Before that: **Version 1.2.1** (copy-first workspace, design B "Fixed header") is **approved by the owner**, installed on the owner's PC, and committed and pushed to the private repository with 1.2.0. Published at the owner's request as the private GitHub release **`v1.2.1`** (`GistDock_1.2.1_x64.zip`: NSIS and MSI installers and `SHA256SUMS.txt`). The owner asked to keep the approved UI as it is: no further visual or layout changes unless the owner requests them.
 
@@ -32,7 +32,7 @@ This document is the handover for the next session. It holds:
 | Rename (never overwritten) and Regenerate in the comment's ⋯ menu; Copy, Edit and Reply unchanged | **Done** |
 | Settings → Comments: on/off, Built-in or a local model, Ollama status line | **Done** |
 | Commit and push | **Done** (approved 8 December 2026) |
-| Release | Not planned unless the owner asks |
+| Release | **Done**: private GitHub release `v1.2.3` (8 December 2026), installers built fresh from `ff55ee3`, downloads verified against `SHA256SUMS.txt` |
 | Comment search including titles | **Idea**: GistDock has no comment search; comments are fetched from GitHub when the panel opens and not stored. It would need a local comment cache first. |
 | Titles in the Comments tab count or the sidebar | **Decided: no** for now (keeps the approved UI unchanged) |
 

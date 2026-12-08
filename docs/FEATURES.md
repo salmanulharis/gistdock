@@ -1,6 +1,6 @@
 # Features (1.2.3: copy-first workspace, sync fixes, comment titles)
 
-This file describes what is implemented in version 1.2.3 (built and installed on 8 December 2026, not released; 1.2.1 is the GitHub release `v1.2.1`). What changed since 1.1.0 is in [CHANGELOG.md](../CHANGELOG.md); open items are in [NEXT_STEPS.md](NEXT_STEPS.md).
+This file describes what is implemented in version 1.2.3 (installed and published as the GitHub release `v1.2.3` on 8 December 2026). What changed since 1.1.0 is in [CHANGELOG.md](../CHANGELOG.md); open items are in [NEXT_STEPS.md](NEXT_STEPS.md).
 
 ## Layout
 

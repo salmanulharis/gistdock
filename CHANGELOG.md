@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.3 (8 December 2026, not released)
+## 1.2.3 (8 December 2026, GitHub release `v1.2.3`)
 
 Comment titles: a one-line title above each comment, so a long list of prompts and notes can be scanned at a glance. Titles are **local metadata on this PC only**: comments and gists on GitHub are never changed, and the comment's text, Copy, Edit and Reply work exactly as before.
 
