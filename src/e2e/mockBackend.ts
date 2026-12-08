@@ -3,6 +3,7 @@
 // tabs, explorer, search, copy, drafts and restore. Persistence goes to
 // localStorage so a page reload simulates an application restart.
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
 
 type Json = Record<string, unknown>;
 const LS = "gistdock.e2e.";
@@ -112,6 +113,12 @@ function makeFixtures(n: number): FGist[] {
     });
   }
   return out;
+}
+
+/** Stand-in for the Rust built-in titles (those rules are tested in Rust): the first line, up to 7 words. */
+function mockTitle(body: string): string {
+  const line = body.replace(/\r/g, "").split("\n").map((l) => l.replace(/[#*_`>]/g, "").trim()).find(Boolean) ?? "";
+  return line.split(/\s+/).slice(0, 7).join(" ").replace(/[.!?:;,]+$/, "") || "Empty comment";
 }
 
 function summary(g: FGist, usage: Json) {
@@ -230,7 +237,7 @@ export function install() {
       const byId = (id: unknown) => gists.find((g) => g.id === id);
       switch (cmd) {
         case "app_info":
-          return { version: "1.2.2-e2e", dataDir: "(mock)", clientIdSource: qs.get("clientid") === "none" ? null : "settings", buildClientId: false, startMinimized: false, schemaVersion: 2, e2e: true };
+          return { version: "1.2.3-e2e", dataDir: "(mock)", clientIdSource: qs.get("clientid") === "none" ? null : "settings", buildClientId: false, startMinimized: false, schemaVersion: 3, e2e: true };
         case "app_ready":
         case "record_view":
         case "ack_quit":
@@ -275,6 +282,50 @@ export function install() {
         case "list_comments":
           // One realistic comment on the extras prompt (exact-copy test: Markdown, blank line, tab, trailing spaces).
           return String(args.id ?? args.gistId) === "g90002" ? [MOCK_COMMENT] : [];
+        // Comment titles: user titles persist in localStorage; with window.__titleModel set, a
+        // "local model" answers ~150 ms later through the comment-title://ready event.
+        case "comment_titles": {
+          if (settings.commentTitles === false) return [];
+          const gistId = String(args.gistId);
+          const mine = load<Record<string, string>>("titles", {});
+          const model = (w as Json).__titleModel as string | undefined;
+          const gen = ((w as Json).__titleGen = Number((w as Json).__titleGen ?? 0) + 1);
+          return (args.comments as { id: number; body: string }[]).map((c) => {
+            if (mine[c.id]) return { commentId: c.id, title: mine[c.id], source: "user", model: null, pending: false };
+            const ai = settings.commentTitleProvider === "ollama" && !!model;
+            if (ai)
+              setTimeout(() => {
+                if ((w as Json).__titleGen !== gen) return; // cancelled or superseded
+                void emit("comment-title://ready", { gistId, commentId: c.id, title: `Model: ${mockTitle(c.body)}`, source: "ai", model, pending: false });
+              }, 150);
+            return { commentId: c.id, title: mockTitle(c.body), source: "builtin", model: null, pending: ai };
+          });
+        }
+        case "cancel_comment_titles":
+          (w as Json).__titleGen = Number((w as Json).__titleGen ?? 0) + 1;
+          return null;
+        case "set_comment_title": {
+          const mine = load<Record<string, string>>("titles", {});
+          const t = String(args.title ?? "").trim().replace(/s+/g, " ").slice(0, 80);
+          if (t) mine[args.commentId as number] = t;
+          else delete mine[args.commentId as number];
+          save("titles", mine);
+          return t
+            ? { commentId: args.commentId, title: t, source: "user", model: null, pending: false }
+            : { commentId: args.commentId, title: mockTitle(String(args.body)), source: "builtin", model: null, pending: false };
+        }
+        case "regenerate_comment_title": {
+          const mine = load<Record<string, string>>("titles", {});
+          delete mine[args.commentId as number];
+          save("titles", mine);
+          return { commentId: args.commentId, title: mockTitle(String(args.body)), source: "builtin", model: null, pending: false };
+        }
+        case "ollama_status": {
+          const model = (w as Json).__titleModel as string | undefined;
+          return model
+            ? { running: true, version: "0.0.0-mock", models: [{ name: model, size: 2_500_000_000, parameterSize: "4.0B", quantization: "Q4_K_M" }], error: null }
+            : { running: false, version: null, models: [], error: "Ollama is not running on this PC." };
+        }
         case "list_forks":
         case "list_collections":
         case "list_tags":

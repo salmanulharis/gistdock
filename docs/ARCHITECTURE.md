@@ -23,6 +23,7 @@
 │               favorites, usage, activity, settings, ETag cache                │
 │ copy.rs       exact clipboard text (raw / all / markdown / URLs / embed)      │
 │ desktop.rs    tray, quick window, global hotkey, autostart, notifications     │
+│ titles.rs     comment titles: built-in rules, optional local Ollama worker    │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -40,6 +41,12 @@
 - **Local metadata is keyed by gist id.** Collections, tags, favorites and usage never modify gists. The gist cache is scoped per account (`gists.account`), which prepares for multi-account support. Tokens are stored per login (`github:<login>`).
 - **Two sign-in sources.** *GitHub App* (device flow; tokens in Credential Manager, refreshed without a secret) or *GitHub CLI* (`ghcli.rs`): `gh` is run by absolute path, with no window and with a timeout. The token is read with `gh auth token --user <login>`, verified with `GET /user`, and held **in memory only**. It is re-read from `gh` after a restart (lazily, on first use) and after a `401`. The kv key `auth.active_source` records the source, never the token. Both sources feed the same `AuthManager::access_token()`, so the GitHub client, sync and per-account data scoping are unchanged.
 - **Comments are flat.** "Reply" posts a normal comment with an `@mention` and a quote. The UI says so explicitly.
+- **Comment titles (1.2.3) are local metadata.** `titles.rs` stores one row per comment in `comment_titles` (account, comment id, gist id, text fingerprint, title, source `builtin`/`ai`/`user`, model). The Comments panel calls `comment_titles` when it mounts (only the active gist's Comments tab is ever mounted) and `cancel_comment_titles` when it unmounts.
+  - *Built-in:* `builtin_title` is pure Rust, rule-based and instant (links, one-line comments, headings, code, steps, compressed first sentence). The answer is returned at once and cached by fingerprint (FNV-1a of the normalized text + length).
+  - *Ollama (opt-in):* `Titles::run_worker` is one background task that handles one queued comment at a time. A `watch` generation counter is bumped by every new request and by cancel; an in-flight HTTP request is dropped through `tokio::select!` as soon as the generation changes. Results arrive as `comment-title://ready` events (main window only). The worker never blocks a command and is idle (awaiting a `Notify`) when nothing is queued.
+  - *Local only:* `Ollama::new` accepts only an `http` loopback IP literal; the client has no proxy, follows no redirects and connects within 2 s. `/api/tags` entries with `remote_host`/`remote_model`, cloud names, unknown formats or no `completion` capability are filtered out, and the selected model is re-checked against that list before every request.
+  - *Untrusted text:* the comment goes in a `<comment>` block (600 characters) under a system prompt that says it is data; `sanitize_generated` accepts one line of 2–9 words (≤ 70 characters) without links, markup or refusals. Failures mark that comment (for this text, this session) and keep the built-in title; connection errors and timeouts back off for 2 minutes.
+  - *Never overwritten:* generated titles are written with `set_generated_title_if_current` (same fingerprint and not a user title), so an edit or a rename that happened meanwhile always wins.
 - **Performance.**
   - Card and list views are virtualized.
   - Card previews use a lightweight Lezer highlighter instead of an editor instance, with an LRU segment cache.

@@ -286,6 +286,11 @@ export interface Settings {
   quickAccessShortcut: string;
   notifications: boolean;
   githubClientId: string | null;
+  /** 1.2.3: a one-line title above each comment (local metadata only). */
+  commentTitles: boolean;
+  /** "builtin" (instant rules) or "ollama" (a model already installed in Ollama on this PC). */
+  commentTitleProvider: "builtin" | "ollama";
+  ollamaModel: string | null;
   // UI-only (persisted verbatim by the backend)
   theme: Theme;
   accent: Accent;
@@ -333,6 +338,35 @@ export interface Settings {
   uiLayout?: number;
   searchPreview: boolean;
   searchPreviewWidth: number;
+}
+
+/** A comment's title, stored on this PC only (the comment itself is never changed). */
+export interface TitleInfo {
+  commentId: number;
+  title: string;
+  source: "builtin" | "ai" | "user";
+  model: string | null;
+  /** A local model is writing a better title. */
+  pending: boolean;
+}
+
+export interface TitleReady extends TitleInfo {
+  gistId: string;
+}
+
+export interface OllamaModel {
+  name: string;
+  size: number;
+  parameterSize: string;
+  quantization: string;
+}
+
+export interface OllamaStatus {
+  running: boolean;
+  version: string | null;
+  /** Text models stored on this PC (cloud and embedding models are left out). */
+  models: OllamaModel[];
+  error: string | null;
 }
 
 export interface AppErrorShape {

@@ -19,6 +19,8 @@ import type {
   DraftSaved,
   EditFileInput,
   IndexStats,
+  OllamaStatus,
+  TitleInfo,
   SearchOptions,
   ForkInfo,
   GistDetail,
@@ -96,6 +98,16 @@ export const api = {
   updateComment: (id: string, commentId: number, body: string) =>
     call<Comment>("update_comment", { id, commentId, body }),
   deleteComment: (id: string, commentId: number) => call<void>("delete_comment", { id, commentId }),
+
+  // comment titles (local metadata; generated on this PC only)
+  commentTitles: (gistId: string, comments: { id: number; body: string }[]) =>
+    call<TitleInfo[]>("comment_titles", { gistId, comments }),
+  cancelCommentTitles: (gistId: string) => call<void>("cancel_comment_titles", { gistId }),
+  regenerateCommentTitle: (gistId: string, commentId: number, body: string) =>
+    call<TitleInfo>("regenerate_comment_title", { gistId, commentId, body }),
+  setCommentTitle: (gistId: string, commentId: number, body: string, title: string | null) =>
+    call<TitleInfo>("set_comment_title", { gistId, commentId, body, title }),
+  ollamaStatus: () => call<OllamaStatus>("ollama_status"),
 
   // copy
   copyGist: (id: string, mode: CopyMode, filename?: string | null) =>

@@ -16,7 +16,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
-const SCHEMA_VERSION: i64 = 2;
+const SCHEMA_VERSION: i64 = 3;
 /// Upper bound for one persisted draft or workspace payload.
 pub const MAX_DRAFT_BYTES: usize = 24 * 1024 * 1024;
 pub const MAX_WORKSPACE_BYTES: usize = 2 * 1024 * 1024;
@@ -372,6 +372,15 @@ pub struct Db {
     conn: Mutex<Connection>,
 }
 
+/// A comment title stored on this PC. `source`: "builtin" | "ai" | "user".
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredTitle {
+    pub body_hash: String,
+    pub title: String,
+    pub source: String,
+    pub model: Option<String>,
+}
+
 impl Db {
     pub fn open(path: &Path) -> AppResult<Self> {
         if let Some(dir) = path.parent() {
@@ -568,7 +577,98 @@ impl Db {
                 "#,
             )?;
         }
+        if version < 3 && target >= 3 {
+            // v3 (1.2.3) is additive too: local titles for GitHub gist comments.
+            // Only titles are stored, never comment text; GitHub is never changed.
+            // `body_hash` fingerprints the comment text the title was made from.
+            conn.execute_batch(
+                r#"
+                BEGIN;
+                CREATE TABLE IF NOT EXISTS comment_titles (
+                    account TEXT NOT NULL,
+                    comment_id INTEGER NOT NULL,
+                    gist_id TEXT NOT NULL,
+                    body_hash TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    model TEXT,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (account, comment_id)
+                );
+                CREATE INDEX IF NOT EXISTS comment_titles_gist ON comment_titles(account, gist_id);
+                PRAGMA user_version = 3;
+                COMMIT;
+                "#,
+            )?;
+        }
         Ok(())
+    }
+
+    // ---------------------------------------------------------- comment titles
+
+    /// Stored titles of a gist's comments, by comment id.
+    pub fn comment_titles(&self, account: &str, gist_id: &str) -> AppResult<std::collections::HashMap<u64, StoredTitle>> {
+        let conn = self.lock();
+        let mut stmt = conn.prepare_cached(
+            "SELECT comment_id, body_hash, title, source, model FROM comment_titles WHERE account = ?1 AND gist_id = ?2",
+        )?;
+        let rows = stmt.query_map(params![account, gist_id], |r| {
+            Ok((
+                r.get::<_, i64>(0)? as u64,
+                StoredTitle { body_hash: r.get(1)?, title: r.get(2)?, source: r.get(3)?, model: r.get(4)? },
+            ))
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    pub fn comment_title(&self, account: &str, comment_id: u64) -> AppResult<Option<StoredTitle>> {
+        Ok(self
+            .lock()
+            .query_row(
+                "SELECT body_hash, title, source, model FROM comment_titles WHERE account = ?1 AND comment_id = ?2",
+                params![account, comment_id as i64],
+                |r| Ok(StoredTitle { body_hash: r.get(0)?, title: r.get(1)?, source: r.get(2)?, model: r.get(3)? }),
+            )
+            .optional()?)
+    }
+
+    pub fn set_comment_title(&self, account: &str, gist_id: &str, comment_id: u64, t: &StoredTitle) -> AppResult<()> {
+        self.lock().execute(
+            r#"INSERT INTO comment_titles(account, comment_id, gist_id, body_hash, title, source, model, updated_at)
+               VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+               ON CONFLICT(account, comment_id) DO UPDATE SET gist_id = excluded.gist_id, body_hash = excluded.body_hash,
+                 title = excluded.title, source = excluded.source, model = excluded.model, updated_at = excluded.updated_at"#,
+            params![account, comment_id as i64, gist_id, t.body_hash, t.title, t.source, t.model, now()],
+        )?;
+        Ok(())
+    }
+
+    /// Writes a generated title only if the stored row still describes the
+    /// same comment text and is not the user's own title (a late result must
+    /// never overwrite a rename or a newer edit). Returns whether it was stored.
+    pub fn set_generated_title_if_current(&self, account: &str, gist_id: &str, comment_id: u64, t: &StoredTitle) -> AppResult<bool> {
+        let n = self.lock().execute(
+            r#"UPDATE comment_titles SET title = ?4, source = ?5, model = ?6, updated_at = ?7
+               WHERE account = ?1 AND comment_id = ?2 AND gist_id = ?3 AND body_hash = ?8 AND source <> 'user'"#,
+            params![account, comment_id as i64, gist_id, t.title, t.source, t.model, now(), t.body_hash],
+        )?;
+        Ok(n > 0)
+    }
+
+    pub fn delete_comment_title(&self, account: &str, comment_id: u64) -> AppResult<()> {
+        self.lock().execute("DELETE FROM comment_titles WHERE account = ?1 AND comment_id = ?2", params![account, comment_id as i64])?;
+        Ok(())
+    }
+
+    /// Forgets titles of the gist's comments that no longer exist on GitHub.
+    pub fn prune_comment_titles(&self, account: &str, gist_id: &str, keep: &[u64]) -> AppResult<usize> {
+        let stored = self.comment_titles(account, gist_id)?;
+        let conn = self.lock();
+        let mut n = 0;
+        for id in stored.keys().filter(|id| !keep.contains(id)) {
+            n += conn.execute("DELETE FROM comment_titles WHERE account = ?1 AND comment_id = ?2", params![account, *id as i64])?;
+        }
+        Ok(n)
     }
 
     pub fn schema_version(&self) -> AppResult<i64> {
@@ -1743,7 +1843,7 @@ mod tests {
     #[test]
     fn workspace_and_drafts_are_account_scoped_and_ordered() {
         let db = Db::open_in_memory().unwrap();
-        assert_eq!(db.schema_version().unwrap(), 2);
+        assert_eq!(db.schema_version().unwrap(), SCHEMA_VERSION);
         db.save_workspace("me", r#"{"tabs":[]}"#).unwrap();
         assert!(db.get_workspace("other").unwrap().is_none());
         assert!(db.save_workspace("me", "not json").is_err());
@@ -1789,7 +1889,7 @@ mod tests {
             assert_eq!(v1.schema_version().unwrap(), 1);
         }
         let db = Db::open(&path).unwrap();
-        assert_eq!(db.schema_version().unwrap(), 2);
+        assert_eq!(db.schema_version().unwrap(), SCHEMA_VERSION);
         assert_eq!(db.kv_get("settings").unwrap().as_deref(), Some(r#"{"theme":"dark"}"#));
         assert_eq!(db.list_collections().unwrap()[0].name, "Keep me");
         let bak = Db::backup_path(&path, 1);
@@ -1808,6 +1908,49 @@ mod tests {
                          SELECT gist_id, filename, content, truncated, too_large, binary FROM gist_files LIMIT 1;").unwrap();
         drop(c);
         drop(b);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn migrates_v2_file_to_comment_titles_with_backup() {
+        let dir = std::env::temp_dir().join(format!("gistdock-mig3-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("gistdock.db");
+        {
+            // A 1.2.2 (schema v2) database with a draft and settings.
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch("PRAGMA journal_mode=WAL;").unwrap();
+            let v2 = Db { conn: Mutex::new(conn) };
+            v2.migrate_to(2).unwrap();
+            v2.kv_set("settings", r#"{"theme":"dark"}"#).unwrap();
+            v2.save_draft("me", "d1", None, None, r#"{"v":1}"#, 1).unwrap();
+            assert_eq!(v2.schema_version().unwrap(), 2);
+        }
+        let db = Db::open(&path).unwrap();
+        assert_eq!(db.schema_version().unwrap(), 3);
+        assert_eq!(db.kv_get("settings").unwrap().as_deref(), Some(r#"{"theme":"dark"}"#));
+        assert_eq!(db.list_drafts("me").unwrap().len(), 1);
+        assert!(Db::backup_path(&path, 2).exists(), "backup written before migrating");
+
+        // Titles are local, per account, and generated ones never replace the user's.
+        let t = |title: &str, source: &str, hash: &str| StoredTitle { body_hash: hash.into(), title: title.into(), source: source.into(), model: None };
+        db.set_comment_title("me", "g1", 7, &t("Built In", "builtin", "h1")).unwrap();
+        assert!(db.set_generated_title_if_current("me", "g1", 7, &t("From Model", "ai", "h1")).unwrap());
+        assert!(!db.set_generated_title_if_current("me", "g1", 7, &t("Stale", "ai", "old-hash")).unwrap());
+        db.set_comment_title("me", "g1", 7, &t("Mine", "user", "h1")).unwrap();
+        assert!(!db.set_generated_title_if_current("me", "g1", 7, &t("From Model", "ai", "h1")).unwrap());
+        assert_eq!(db.comment_title("me", 7).unwrap().unwrap().title, "Mine");
+        assert!(db.comment_title("other", 7).unwrap().is_none());
+        db.set_comment_title("me", "g1", 8, &t("Gone", "builtin", "h2")).unwrap();
+        assert_eq!(db.prune_comment_titles("me", "g1", &[7]).unwrap(), 1);
+        assert_eq!(db.comment_titles("me", "g1").unwrap().len(), 1);
+
+        // A 1.2.2 build can still read a v3 file: the earlier tables are unchanged.
+        drop(db);
+        let c = Connection::open(&path).unwrap();
+        c.execute_batch("SELECT id, account, files_json FROM gists LIMIT 1; SELECT account, comment_id, title, source FROM comment_titles LIMIT 1;").unwrap();
+        drop(c);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

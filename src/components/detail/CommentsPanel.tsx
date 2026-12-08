@@ -1,4 +1,5 @@
 import * as React from "react";
+import { listen } from "@tauri-apps/api/event";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -10,21 +11,24 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  RefreshCwIcon,
   ReplyIcon,
   SendIcon,
   Trash2Icon,
+  TypeIcon,
 } from "lucide-react";
-import { api } from "@/lib/ipc";
+import { api, isTauri } from "@/lib/ipc";
 import { buildReply, commentUrl, insertMention, mentionAt, mentionCandidates } from "@/lib/comments";
-import type { Comment, GistSummary } from "@/lib/types";
+import type { Comment, GistSummary, TitleInfo, TitleReady } from "@/lib/types";
 import { cn, formatDate, relativeTime } from "@/lib/utils";
 import { queryClient, qk, reportError, useAuth } from "@/hooks/queries";
 import { copyText } from "@/hooks/useCopy";
+import { useSettings } from "@/stores/settings";
 import { confirmAction } from "@/stores/ui";
 import { Markdown } from "../Markdown";
 import { Avatar, EmptyState, ErrorState } from "../common";
 import { Button } from "../ui/button";
-import { Textarea } from "../ui/input";
+import { Input, Textarea } from "../ui/input";
 import { Badge, Skeleton, Tooltip } from "../ui/misc";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/menu";
 
@@ -48,6 +52,106 @@ function CommentCopyButton({ text, author }: { text: string; author: string }) {
         {done ? <CheckIcon /> : <CopyIcon />}
       </Button>
     </Tooltip>
+  );
+}
+
+type TitleMap = Record<number, TitleInfo>;
+
+/**
+ * Titles for the comments of the gist whose Comments panel is open. Asked for
+ * only while this panel is mounted (it unmounts when another gist or details
+ * tab is shown); unmounting cancels any pending generation for this gist.
+ */
+function useCommentTitles(gistId: string, comments: Comment[] | undefined, enabled: boolean) {
+  const [titles, setTitles] = React.useState<TitleMap>({});
+  // Re-ask only when comments are added, edited or removed.
+  const key = enabled && comments ? comments.map((c) => `${c.id}:${c.updatedAt}:${c.body.length}`).join(",") : "";
+  const latest = React.useRef(comments);
+  latest.current = comments;
+  // Results that arrive before the request itself returns win over it.
+  const readySince = React.useRef<TitleMap>({});
+
+  React.useEffect(() => {
+    if (!enabled || !isTauri()) return;
+    let live = true;
+    const un = listen<TitleReady>("comment-title://ready", (e) => {
+      if (!live || e.payload.gistId !== gistId) return;
+      const info: TitleInfo = { commentId: e.payload.commentId, title: e.payload.title, source: e.payload.source, model: e.payload.model, pending: e.payload.pending };
+      readySince.current[info.commentId] = info;
+      setTitles((t) => ({ ...t, [info.commentId]: info }));
+    });
+    return () => {
+      live = false;
+      void un.then((f) => f());
+      api.cancelCommentTitles(gistId).catch(() => {});
+    };
+  }, [gistId, enabled]);
+
+  React.useEffect(() => {
+    const list = latest.current;
+    if (!enabled || !key || !list?.length || !isTauri()) return;
+    let live = true;
+    readySince.current = {};
+    api
+      .commentTitles(gistId, list.map((c) => ({ id: c.id, body: c.body })))
+      .then((rows) => {
+        if (!live) return;
+        const next: TitleMap = {};
+        for (const r of rows) next[r.commentId] = readySince.current[r.commentId] ?? r;
+        setTitles(next);
+      })
+      .catch(() => {}); // titles are optional: the comments still show
+    return () => {
+      live = false;
+    };
+  }, [gistId, key, enabled]);
+
+  const set = React.useCallback((info: TitleInfo) => setTitles((t) => ({ ...t, [info.commentId]: info })), []);
+  return { titles: enabled ? titles : {}, set };
+}
+
+function titleSource(t: TitleInfo) {
+  if (t.source === "user") return "Your title";
+  if (t.source === "ai") return `Generated on this PC${t.model ? ` by ${t.model}` : ""}`;
+  return "Automatic title";
+}
+
+/** One line above the comment; renamed inline (Enter saves, Esc cancels, empty = automatic). */
+function CommentTitle({ info, renaming, onRename, onDone }: { info: TitleInfo; renaming: boolean; onRename: (t: string) => void; onDone: () => void }) {
+  const [value, setValue] = React.useState(info.title);
+  React.useEffect(() => {
+    if (renaming) setValue(info.title);
+  }, [renaming, info.title]);
+  if (renaming)
+    return (
+      <Input
+        autoFocus
+        aria-label="Comment title"
+        data-own-escape=""
+        value={value}
+        maxLength={80}
+        placeholder="Empty: automatic title"
+        className="h-7 text-[14px] font-semibold"
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (value.trim() === info.title) onDone(); // unchanged: an automatic title stays automatic
+            else onRename(value);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            onDone();
+          }
+        }}
+        onBlur={onDone}
+      />
+    );
+  return (
+    <h3 className="truncate text-[14px] leading-[20px] font-semibold" title={`${info.title}\n${titleSource(info)}`}>
+      {info.title}
+    </h3>
   );
 }
 
@@ -200,14 +304,21 @@ function CommentCard({
   me,
   candidates,
   onReply,
+  title,
+  onTitle,
 }: {
   comment: Comment;
   gist: GistSummary;
   me: string | null;
   candidates: string[];
   onReply: (c: Comment) => void;
+  /** Absent when comment titles are off. */
+  title?: TitleInfo;
+  onTitle: (t: TitleInfo) => void;
 }) {
   const [editing, setEditing] = React.useState(false);
+  const [renaming, setRenaming] = React.useState(false);
+  const renameNext = React.useRef(false);
   const [draft, setDraft] = React.useState(comment.body);
   const isAuthor = !!me && comment.user?.login === me;
   const canDelete = isAuthor || (gist.isMine && !!me);
@@ -241,6 +352,23 @@ function CommentCard({
 
   const edited = comment.updatedAt && comment.updatedAt !== comment.createdAt;
 
+  // Titles are local metadata: the comment on GitHub is never changed.
+  const rename = async (t: string) => {
+    setRenaming(false);
+    try {
+      onTitle(await api.setCommentTitle(gist.id, comment.id, comment.body, t.trim() || null));
+    } catch (e) {
+      reportError(e, "Could not rename the title");
+    }
+  };
+  const regenerate = async () => {
+    try {
+      onTitle(await api.regenerateCommentTitle(gist.id, comment.id, comment.body));
+    } catch (e) {
+      reportError(e, "Could not regenerate the title");
+    }
+  };
+
   return (
     <article className="group border-t py-3">
       <div className="min-w-0">
@@ -268,10 +396,29 @@ function CommentCard({
                   <MoreHorizontalIcon />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent
+                align="end"
+                onCloseAutoFocus={(e) => {
+                  // Focus goes to the title field, not back to the ⋯ button.
+                  if (!renameNext.current) return;
+                  e.preventDefault();
+                  renameNext.current = false;
+                  setRenaming(true);
+                }}
+              >
                 <DropdownMenuItem onSelect={() => api.openExternal(commentUrl(gist.htmlUrl, comment.id)).catch(reportError)}>
                   <ExternalLinkIcon /> Open on GitHub
                 </DropdownMenuItem>
+                {title && (
+                  <>
+                    <DropdownMenuItem onSelect={() => (renameNext.current = true)}>
+                      <TypeIcon /> Rename title…
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={regenerate}>
+                      <RefreshCwIcon /> Regenerate title
+                    </DropdownMenuItem>
+                  </>
+                )}
                 {(isAuthor || canDelete) && <DropdownMenuSeparator />}
                 {isAuthor && (
                   <DropdownMenuItem onSelect={() => setEditing(true)}>
@@ -288,6 +435,11 @@ function CommentCard({
           </div>
           <CommentCopyButton text={comment.body} author={comment.user?.login ?? "ghost"} />
         </header>
+        {title && (
+          <div className="mt-1 pl-8">
+            <CommentTitle info={title} renaming={renaming} onRename={rename} onDone={() => setRenaming(false)} />
+          </div>
+        )}
         <div className="mt-1.5 pl-8 text-[14px] leading-[21px] text-reading [&_.markdown-body]:text-[14px] [&_.markdown-body]:leading-[21px]">
           {editing ? (
             <Composer
@@ -323,6 +475,8 @@ export function CommentsPanel({ gist }: { gist: GistSummary }) {
   const textRef = React.useRef<HTMLTextAreaElement>(null);
   const bottomRef = React.useRef<HTMLDivElement>(null);
   const candidates = React.useMemo(() => mentionCandidates(q.data ?? [], [gist.owner?.login], me), [q.data, gist.owner, me]);
+  const titlesOn = useSettings((s) => s.settings.commentTitles);
+  const { titles, set: setTitle } = useCommentTitles(gist.id, q.data, titlesOn);
 
   const post = useMutation({
     mutationFn: () => api.createComment(gist.id, draft),
@@ -392,7 +546,7 @@ export function CommentsPanel({ gist }: { gist: GistSummary }) {
         ) : (
           <div className="pt-1">
             {q.data!.map((c) => (
-              <CommentCard key={c.id} comment={c} gist={gist} me={me} candidates={candidates} onReply={reply} />
+              <CommentCard key={c.id} comment={c} gist={gist} me={me} candidates={candidates} onReply={reply} title={titles[c.id]} onTitle={setTitle} />
             ))}
           </div>
         )}

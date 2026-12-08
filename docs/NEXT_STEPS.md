@@ -1,6 +1,8 @@
 # Next steps
 
-Status as of 8 December 2026. **Version 1.2.2** (sync fixes: independent Library search and sidebar filter, *Clear filters*, manual Sync reconciles the whole listing, hourly background reconciliation, no overlapping syncs; see [CHANGELOG.md](../CHANGELOG.md)) is installed on the owner's PC and pushed to the private repository; it is **not released** (no release unless the owner asks).
+Status as of 8 December 2026. **Version 1.2.3** (local comment titles: built-in rules by default, optional local Ollama model; see [CHANGELOG.md](../CHANGELOG.md)) is built and installed on the owner's PC. It is **not committed, pushed or released**: the owner reviews it first. Open items for it are in section 0a below.
+
+Before that, **version 1.2.2** (sync fixes: independent Library search and sidebar filter, *Clear filters*, manual Sync reconciles the whole listing, hourly background reconciliation, no overlapping syncs; see [CHANGELOG.md](../CHANGELOG.md)) is installed on the owner's PC and pushed to the private repository; it is **not released** (no release unless the owner asks).
 
 Before that: **Version 1.2.1** (copy-first workspace, design B "Fixed header") is **approved by the owner**, installed on the owner's PC, and committed and pushed to the private repository with 1.2.0. Published at the owner's request as the private GitHub release **`v1.2.1`** (`GistDock_1.2.1_x64.zip`: NSIS and MSI installers and `SHA256SUMS.txt`). The owner asked to keep the approved UI as it is: no further visual or layout changes unless the owner requests them.
 
@@ -19,6 +21,23 @@ This document is the handover for the next session. It holds:
 | **Decided: no** | Discussed and rejected; don't propose it again |
 
 ---
+
+## 0a. 1.2.3 comment titles (Review)
+
+| Item | Status |
+|---|---|
+| Built-in titles tuned for prompts, Markdown headings, numbered steps, links and code | **Review** (checked on the owner's 25 comments; all read sensibly) |
+| Optional Ollama provider, installed models only, local loopback only, cloud/embedding models excluded | **Review** |
+| Only for the open gist; cancel on gist switch or panel close; cached by text fingerprint | **Done** (Rust integration tests with a fake Ollama, UI tests) |
+| Rename (never overwritten) and Regenerate in the comment's ⋯ menu; Copy, Edit and Reply unchanged | **Done** |
+| Settings → Comments: on/off, Built-in or a local model, Ollama status line | **Done** |
+| Commit, push, release | Waiting for the owner's approval |
+| Comment search including titles | **Idea**: GistDock has no comment search; comments are fetched from GitHub when the panel opens and not stored. It would need a local comment cache first. |
+| Titles in the Comments tab count or the sidebar | **Decided: no** for now (keeps the approved UI unchanged) |
+
+**Code map:** rules, Ollama client and worker `src-tauri/src/titles.rs`; table and queries `src-tauri/src/db.rs` (schema v3); commands `src-tauri/src/commands.rs`; tests `src-tauri/src/titles_integration_tests.rs`; UI `src/components/detail/CommentsPanel.tsx` (`useCommentTitles`, `CommentTitle`), `src/features/Settings.tsx` (`CommentTitlesCard`).
+
+**Measured in the installed app with the owner's Ollama** (qwen3 4B instruct, Q4_K_M, CPU only, i5-12400, GistDock's limit of 3 threads): about 30 s for the first title while the model loads (2.7 GB RAM in Ollama), then about 3–4 s per comment; GistDock stayed responsive (main thread never blocked over 3.3 ms). Ollama unloads the model 2 minutes after the last title. Details in [TESTING.md](TESTING.md).
 
 ## 0. 1.2.1 copy-first workspace (Done, approved)
 

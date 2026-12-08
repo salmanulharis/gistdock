@@ -306,6 +306,7 @@ export function GistTab({ tab }: { tab: Tab }) {
       if (document.querySelector("[role=menu],[role=dialog],[role=alertdialog],[data-radix-select-viewport]")) return;
       const t = e.target as HTMLElement | null;
       if (t && t !== document.body && !rootRef.current?.contains(t)) return;
+      if (t?.closest("[data-own-escape]")) return; // e.g. renaming a comment title: Esc cancels only that
       if (t instanceof HTMLTextAreaElement && t.value.trim()) {
         e.preventDefault();
         void askChoice({

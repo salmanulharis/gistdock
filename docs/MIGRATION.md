@@ -85,6 +85,21 @@ No key is removed. Tabs, drafts, collections, favorites, the cache and credentia
 
 A verified copy of the database was taken before installing 1.2.0: `baseline/pre-1.2.0-20261202/` (local only). It holds the raw files and a `VACUUM INTO` copy made while 1.1.0 was running: `PRAGMA integrity_check` = ok, schema v2, 105 gist rows, 0 drafts.
 
+## 1.2.3: comment titles (schema v2 → v3)
+
+1.2.3 adds one table and changes nothing else:
+
+| Item | Change |
+|---|---|
+| Database | New table `comment_titles` (`account`, `comment_id`, `gist_id`, `body_hash`, `title`, `source` = `builtin` / `ai` / `user`, `model`, `updated_at`; key `(account, comment_id)`) with an index on `(account, gist_id)`. **No existing table or column is changed or removed.** `PRAGMA user_version` goes from 2 to 3. |
+| Backup | Before the upgrade, `gistdock.db.bak-v2` is written with `VACUUM INTO` and verified (`integrity_check`, `user_version` = 2), exactly like the v1 → v2 upgrade above. If it can't be written, the upgrade does not run. |
+| Settings | New keys: `commentTitles` (on), `commentTitleProvider` (`builtin`), `ollamaModel` (none). Older versions ignore them. |
+| GitHub | Nothing. Titles are local metadata; comments and gists are never modified. |
+
+**Rolling back to 1.2.2** is safe: 1.2.2 opens a v3 database normally (its migrations only run for older versions) and never reads `comment_titles`. Titles come back if 1.2.3 is installed again. Restoring `gistdock.db.bak-v2` instead (Option B above, with `bak-v2`) also works but loses drafts written since the upgrade.
+
+The migration is covered by `db::tests::migrates_v2_file_to_comment_titles_with_backup` (a v2 file with settings and a draft: upgraded, backup present, data intact, and the v2 tables still readable).
+
 ## 1.2.2: sync fixes (same data, no database change)
 
 Schema **v2** is unchanged. One-time update of the saved workspace (explorer state `version: 2`): before 1.2.2 the Library search and the gist sidebar filter shared one text per section. That text moves to the Library search, and the sidebar filter starts empty. Sort, filters, grouping and every other setting are kept. Tabs and drafts are untouched.

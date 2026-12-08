@@ -88,11 +88,11 @@ test.afterAll(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-test("launches, migrates a fresh DB to v2 and shows fixture gists", async () => {
+test("launches, migrates a fresh DB to v3 and shows fixture gists", async () => {
   const page = await launch();
   await expect(page.locator("[role=option][data-gist-id]").first()).toBeVisible();
   const info = await page.evaluate(() => (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string) => Promise<{ schemaVersion: number; e2e: boolean }> } }).__TAURI_INTERNALS__.invoke("app_info"));
-  expect(info.schemaVersion).toBe(2);
+  expect(info.schemaVersion).toBe(3);
   expect(info.e2e).toBe(true);
 });
 

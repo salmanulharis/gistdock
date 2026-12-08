@@ -17,6 +17,7 @@ const libraryTab = (page: Page) => page.getByRole("tablist", { name: "Open tabs"
 /** A row in the Library list (or card). */
 const row = (page: Page, id: string) => page.locator(`[data-library-list] [data-gist-id="${id}"]`);
 /** A row in the quick library (Ctrl+B) or the docked list. */
+const gistDetails = (page: Page) => page.getByRole("complementary", { name: "Gist details" });
 const qrow = (page: Page, id: string) => page.locator(`nav[aria-label="Gist explorer"] [data-gist-id="${id}"]`);
 /** Shows the Library tab (the pinned first tab), then returns the row. */
 async function lib(page: Page, id?: string) {
@@ -1374,6 +1375,127 @@ test.describe("copy-first workspace (1.2.1)", () => {
       "Works well with the 2.3 changelog.\r\n\r\n- Tip: ask it to **group fixes by area**  \r\n\t(Editor, Sync, Settings) ✓",
     );
     await expect(btn.locator("svg.lucide-check")).toBeVisible();
+  });
+
+  test("comment titles: asked for only when Comments opens, shown above the comment, cancelled on close", async ({ page }) => {
+    await page.setViewportSize({ width: 1320, height: 840 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    expect(await calls(page)).not.toContain("comment_titles");
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    const title = gistDetails(page).getByRole("heading", { level: 3 });
+    await expect(title).toHaveText("Works well with the 2.3 changelog");
+    await expect(title).toHaveAttribute("title", /Automatic title/);
+    // The comment itself is unchanged and Copy still copies only the comment.
+    await page.getByRole("button", { name: "Copy comment by priya-n" }).click();
+    await expect.poll(async () => (await copies(page)).at(-1)?.text).toMatch(/^Works well with the 2\.3 changelog\.\r\n/);
+    // The last title call is the request (dev StrictMode may cancel once before it).
+    const titleCalls = async () => (await calls(page)).filter((c) => c.includes("comment_titles"));
+    expect((await titleCalls()).at(-1)).toBe("comment_titles");
+    await page.getByRole("button", { name: "Close details" }).click();
+    await expect.poll(async () => (await titleCalls()).at(-1)).toBe("cancel_comment_titles");
+  });
+
+  test("comment titles: rename persists across a restart, empty returns to automatic, Regenerate resets", async ({ page }) => {
+    await page.setViewportSize({ width: 1320, height: 840 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    const title = gistDetails(page).getByRole("heading", { level: 3 });
+    await expect(title).toBeVisible();
+    const actions = gistDetails(page).getByRole("button", { name: "Comment actions" });
+    await gistDetails(page).locator("article").hover();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Rename title…" }).click();
+    const input = gistDetails(page).getByRole("textbox", { name: "Comment title" });
+    await expect(input).toBeFocused();
+    await input.fill("Changelog prompt tip");
+    await input.press("Escape"); // cancels
+    await expect(title).toHaveText("Works well with the 2.3 changelog");
+    await gistDetails(page).locator("article").hover();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Rename title…" }).click();
+    await input.fill("Changelog prompt tip");
+    await input.press("Enter");
+    await expect(title).toHaveText("Changelog prompt tip");
+    await expect(title).toHaveAttribute("title", /Your title/);
+
+    await page.reload(); // restart: the title is local metadata and stays
+    await expect(gistDetails(page).getByRole("heading", { level: 3 })).toHaveText("Changelog prompt tip");
+
+    await gistDetails(page).locator("article").hover();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Regenerate title" }).click();
+    await expect(title).toHaveText("Works well with the 2.3 changelog");
+
+    await gistDetails(page).locator("article").hover();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Rename title…" }).click();
+    await input.fill("Temporary");
+    await input.press("Enter");
+    await expect(title).toHaveText("Temporary");
+    await gistDetails(page).locator("article").hover();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Rename title…" }).click();
+    await input.fill("");
+    await input.press("Enter");
+    await expect(title).toHaveText("Works well with the 2.3 changelog");
+  });
+
+  test("comment titles: Esc while renaming cancels only the rename, also with details in place of the reader", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await fresh(page, "?extras=1");
+    await openKeep(page, "g90002");
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    await expect(page.getByRole("button", { name: "Back to reader" })).toBeVisible();
+    await gistDetails(page).locator("article").hover();
+    await gistDetails(page).getByRole("button", { name: "Comment actions" }).click();
+    await page.getByRole("menuitem", { name: "Rename title…" }).click();
+    const input = gistDetails(page).getByRole("textbox", { name: "Comment title" });
+    await expect(input).toBeFocused();
+    await input.press("Escape");
+    await expect(input).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Back to reader" })).toBeVisible(); // still in Comments
+    await expect(gistDetails(page).getByRole("heading", { level: 3 })).toHaveText("Works well with the 2.3 changelog");
+  });
+
+  test("comment titles: a local Ollama model's title replaces the built-in one", async ({ page }) => {
+    await page.setViewportSize({ width: 1320, height: 840 });
+    await fresh(page, "?extras=1");
+    await page.evaluate(() => localStorage.setItem("gistdock.e2e.settings", JSON.stringify({ commentTitleProvider: "ollama", ollamaModel: "qwen3:4b" })));
+    await page.reload();
+    await page.evaluate(() => ((window as unknown as { __titleModel: string }).__titleModel = "qwen3:4b"));
+    await openKeep(page, "g90002");
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    const title = gistDetails(page).getByRole("heading", { level: 3 });
+    await expect(title).toHaveText("Model: Works well with the 2.3 changelog");
+    await expect(title).toHaveAttribute("title", /Generated on this PC by qwen3:4b/);
+  });
+
+  test("comment titles: Settings > Comments turns them off and lists only local models", async ({ page }) => {
+    await page.setViewportSize({ width: 1320, height: 840 });
+    await fresh(page, "?extras=1");
+    await page.evaluate(() => ((window as unknown as { __titleModel: string }).__titleModel = "qwen3:4b"));
+    await page.keyboard.press("Control+,");
+    const card = page.locator("#settings-comments");
+    await expect(card).toBeVisible();
+    const select = card.getByRole("combobox");
+    await expect(select).toContainText("Built-in (instant)");
+    await select.click();
+    await expect(page.getByRole("option", { name: /qwen3:4b · 4\.0B/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await card.getByRole("switch", { name: "Comment titles" }).click();
+    await expect(card.getByRole("combobox")).toHaveCount(0);
+
+    await openKeep(page, "g90002");
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    await expect(page.getByRole("button", { name: "Copy comment by priya-n" })).toBeVisible();
+    await expect(gistDetails(page).getByRole("heading", { level: 3 })).toHaveCount(0);
+    await gistDetails(page).locator("article").hover();
+    await gistDetails(page).getByRole("button", { name: "Comment actions" }).click();
+    await expect(page.getByRole("menuitem", { name: "Open on GitHub" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Rename title…" })).toHaveCount(0);
+    expect(await calls(page)).not.toContain("comment_titles");
   });
 
   test("the active tab widens to show its title (up to 320 px); other tabs keep 132–232 px", async ({ page }) => {

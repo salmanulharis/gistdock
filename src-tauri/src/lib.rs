@@ -12,9 +12,12 @@ pub mod github;
 pub mod settings;
 pub mod state;
 pub mod sync;
+pub mod titles;
 
 #[cfg(test)]
 mod integration_tests;
+#[cfg(test)]
+mod titles_integration_tests;
 
 use crate::auth::AuthManager;
 #[cfg(not(feature = "e2e"))]
@@ -132,6 +135,20 @@ pub fn run() {
             }
             app.manage(state.clone());
 
+            // Comment titles: built-in by default; Ollama only on this PC.
+            #[cfg(not(feature = "e2e"))]
+            let ollama_base = titles::OLLAMA_BASE;
+            #[cfg(feature = "e2e")]
+            let ollama_base = e2e::OFFLINE_ENDPOINT; // never the real Ollama in tests
+            let ollama = titles::Ollama::new(ollama_base).expect("loopback Ollama address");
+            let handle = app.handle().clone();
+            let emit: titles::Emit = Arc::new(move |r: &titles::TitleReady| {
+                let _ = handle.emit_to(desktop::MAIN, "comment-title://ready", r);
+            });
+            let title_service = titles::Titles::new(state.db.clone(), state.settings.clone(), ollama, emit);
+            tauri::async_runtime::spawn(title_service.clone().run_worker());
+            app.manage(title_service);
+
             desktop::setup_tray(app.handle())?;
             // Side effects of persisted settings (hotkey, autostart). Failures
             // here must not prevent startup. Skipped in isolated e2e mode so
@@ -230,6 +247,11 @@ pub fn run() {
             commands::import_files,
             commands::download_gist_files,
             commands::export_gist,
+            commands::comment_titles,
+            commands::cancel_comment_titles,
+            commands::regenerate_comment_title,
+            commands::set_comment_title,
+            commands::ollama_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GistDock");

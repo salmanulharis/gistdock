@@ -1313,3 +1313,82 @@ mod tests {
         assert_eq!(safe_filename("normal.py"), "normal.py");
     }
 }
+
+// ------------------------------------------------------------ comment titles
+
+use crate::titles::{CommentInput, OllamaModel, TitleInfo, Titles};
+use std::sync::Arc;
+
+async fn title_account(state: &AppState) -> AppResult<String> {
+    state.cache_account().await.ok_or(AppError::NotSignedIn)
+}
+
+/// Titles for the comments of the gist whose Comments panel is open (cached
+/// ones at once; with Ollama, better ones follow as `comment-title://ready`).
+#[tauri::command]
+pub async fn comment_titles(
+    state: State<'_, AppState>,
+    titles: State<'_, Arc<Titles>>,
+    gist_id: String,
+    comments: Vec<CommentInput>,
+) -> Cmd<Vec<TitleInfo>> {
+    if !state.settings().comment_titles {
+        return Ok(vec![]);
+    }
+    let account = title_account(&state).await?;
+    titles.request(&account, &gist_id, &comments)
+}
+
+/// The Comments panel of this gist closed or another gist opened.
+#[tauri::command]
+pub async fn cancel_comment_titles(titles: State<'_, Arc<Titles>>, gist_id: String) -> Cmd<()> {
+    titles.cancel(&gist_id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn regenerate_comment_title(
+    state: State<'_, AppState>,
+    titles: State<'_, Arc<Titles>>,
+    gist_id: String,
+    comment_id: u64,
+    body: String,
+) -> Cmd<TitleInfo> {
+    let account = title_account(&state).await?;
+    titles.regenerate(&account, &gist_id, comment_id, &body)
+}
+
+/// The user's own title; `None` (or empty) returns to an automatic title.
+#[tauri::command]
+pub async fn set_comment_title(
+    state: State<'_, AppState>,
+    titles: State<'_, Arc<Titles>>,
+    gist_id: String,
+    comment_id: u64,
+    body: String,
+    title: Option<String>,
+) -> Cmd<TitleInfo> {
+    let account = title_account(&state).await?;
+    titles.set_user(&account, &gist_id, comment_id, &body, title.as_deref())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OllamaStatus {
+    pub running: bool,
+    pub version: Option<String>,
+    /// Models stored on this PC that can write text (cloud models excluded).
+    pub models: Vec<OllamaModel>,
+    pub error: Option<String>,
+}
+
+#[tauri::command]
+pub async fn ollama_status(titles: State<'_, Arc<Titles>>) -> Cmd<OllamaStatus> {
+    match titles.ollama.version().await {
+        Err(e) => Ok(OllamaStatus { running: false, version: None, models: vec![], error: Some(e.to_string()) }),
+        Ok(v) => match titles.models(true).await {
+            Ok(models) => Ok(OllamaStatus { running: true, version: Some(v), models, error: None }),
+            Err(e) => Ok(OllamaStatus { running: true, version: Some(v), models: vec![], error: Some(e.to_string()) }),
+        },
+    }
+}

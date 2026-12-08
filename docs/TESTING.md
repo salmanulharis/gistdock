@@ -2,14 +2,47 @@
 
 ```powershell
 pnpm typecheck        # TypeScript
-pnpm test             # frontend unit tests (Vitest)            — 78 tests
-pnpm test:rust        # backend unit + integration tests        — 66 tests (+1 opt-in live test)
-pnpm test:ui          # browser UI tests (Playwright + Edge)    — 63 tests
+pnpm test             # frontend unit tests (Vitest)            — 80 tests
+pnpm test:rust        # backend unit + integration tests        — 91 tests (+2 opt-in: live test, title evaluation)
+pnpm test:ui          # browser UI tests (Playwright + Edge)    — 79 tests
 pnpm test:native      # real WebView2 app, isolated e2e build   — 5 checks
 pnpm test:all         # typecheck + unit + rust + ui
 ```
 
-## Latest verified results (8 December 2026, version 1.2.2, sync fixes)
+## Latest verified results (8 December 2026, version 1.2.3, comment titles)
+
+| Suite | Result |
+|---|---|
+| `pnpm typecheck` | Pass |
+| `pnpm test` (Vitest) | 80 / 80 passed |
+| `pnpm test:rust` | 91 passed, 0 failed, 2 ignored (the opt-in live test and the opt-in title evaluation). 22 new, see below |
+| `pnpm test:ui` (Playwright + Edge) | Full run: 77 passed, 1 failed: the 5,000-gist timing check (177 ms against a 150 ms limit) while source files were being edited and the dev server reloaded. Rerun on a quiet machine together with every comment and comment-title test (8 tests, including the Esc test added after the full run): 8 / 8 passed. |
+| `pnpm test:native` (real WebView2, isolated e2e build) | 5 / 5 passed (a fresh database now migrates to schema v3) |
+
+**New tests (1.2.3):**
+- Rust, rules (`titles::tests`): instruction prompts, Markdown/ALL-CAPS/setext headings (generic ones skipped, a heading after the opening prose ignored), numbered steps, links, code, short and empty comments; the validation of generated titles (refusals, links, markup, multi-line, `<think>` blocks); user-title clean-up; loopback-only addresses; the local-text-model filter with real `/api/tags` shapes (cloud and embedding models rejected).
+- Rust, service against a fake Ollama on 127.0.0.1 (`titles_integration_tests`): built-in titles stored, reused and refreshed when a comment changes, pruned when it is deleted, scoped per account; user titles kept across edits and reset by an empty title; AI titles replace built-in ones once and are then served from the cache with no further model call, and only an edited comment is titled again; the request shape (excerpt in a `<comment>` block, few threads, short output, `think: false` only for thinking models); injected or unusable replies keep the built-in title, are not retried automatically, and *Regenerate* retries; unreachable Ollama and a timeout fall back and back off; cancel drops the running request and the queue for that gist only, and a newer gist supersedes an older one; a late AI title never overwrites a user title; a cloud model in the settings is never called; switching back to Built-in stops pending work.
+- Rust, database: a v2 file migrates to v3 with `bak-v2`, data intact, and the conditional write that protects user titles.
+- UI: titles are requested only when Comments opens and cancelled when it closes; the title shows above the comment and Copy still copies only the comment; rename (Esc cancels, Enter saves) survives a restart, empty returns to automatic, *Regenerate title* resets; Esc while renaming with details in place of the reader cancels only the rename (failed before the fix in `GistTab.tsx`); a local-model title arrives by event; *Settings → Comments* lists only local models, and turning titles off removes the title line and the menu items and makes no title requests.
+
+### Installed 1.2.3 on the real library (8 December 2026)
+
+Backup first: `baseline/pre-1.2.3-20261208-1855/` (local only): the raw files of the data folder (PowerShell copy) and a `VACUUM INTO` copy, `integrity_check` = ok, schema v2, 109 gist rows, 0 drafts. Installed over 1.2.2 (NSIS `/S`, per-user); the uninstall entry shows 1.2.3. On the first start the database migrated to schema 3 and `gistdock.db.bak-v2` was written; `quick_check` = ok, 109 gist rows.
+
+Checked through the debugging port (then restarted normally without it; GitHub was only read):
+- **Built-in titles** for all 25 comments of the owner's 16 gists with comments, 4–193 ms per gist (first request includes the database writes). All read sensibly; the owner's comment text and titles are not reproduced here (the rule tests use generic examples of the same shapes).
+- **Ollama** (0.40.21, `qwen3:4b-instruct-2507-q4_K_M`, CPU only, i5-12400, 3 threads): `ollama_status` listed only that model (the embedding model is hidden). For a gist with 5 comments: first title after 29.6 s (model load), then about 4 s each; with the model already loaded, 5 titles in 15.9 s. GistDock itself stayed at 58 MB and 1 s of CPU.
+- **Responsiveness while generating** (in-page probes every 250 ms): `setTimeout(0)` lateness max 3.3 ms (idle max 1.2 ms); command round trip p50 12 ms, p95 35 ms, max 47 ms (idle p95 14 ms).
+- Afterwards the provider was set back to **Built-in** and those 5 comments were reset to built-in titles: 0 AI titles stored, 25 built-in.
+
+Installers built from the 1.2.3 working tree (not released):
+
+```
+1924664ac295aedeece5684eefe90d81d3733d242334145a44369bc277fde35b  GistDock_1.2.3_x64-setup.exe
+04aaa2ed56a16efb226f1658ad5626c8bb84dfa62ea52e9009b775b87225c1aa  GistDock_1.2.3_x64_en-US.msi
+```
+
+## Previous: version 1.2.2 (8 December 2026, sync fixes)
 
 | Suite | Result |
 |---|---|
@@ -102,7 +135,7 @@ No test touches a real GitHub account, Windows Credential Manager, the autostart
 | **Rust** (`src-tauri`) | DB migration v1 → v2 with a verified `VACUUM INTO` backup; v1-column compatibility; draft revision ordering (a stale write never overwrites a newer one), conditional delete, size cap, account scoping; workspace storage; multi-match content search (match case / whole word / per-gist caps); index coverage; copy byte-exactness; sync, ETags, rate limits, auth refresh, offline (mock GitHub server) | In-memory or temp-dir SQLite; `mockito` HTTP server |
 | **Vitest** (`src/lib/*.test.ts`) | **Library migration** (a real v1.2 workspace: Home/Browse → one pinned Library tab first; every Search tab, gist tab, pin, draft and reader position kept; idempotent; closed Home/Browse dropped); the Library can't be closed, unpinned or moved; tabs opened from the Library append in order; Search tabs reopen independently; **titles without .txt/.md** (display only); **excerpts** (headings, separators, fences, labels and title repeats skipped; heading fallback). Tab state: preview reuse that never replaces dirty or editing tabs, no duplicate tabs, Chrome-like close activation, pinned groups, bulk-close rules, reopen, history, persistence sanitizing. Draft dirty detection and the edit request (locked files never sent; new gists Secret by default). Explorer grouping. Every v1.0 shortcut unchanged, with no conflicts. Settings migration keeps old keys. | Pure functions |
 | **Playwright UI** (`e2e/ui.spec.ts`) | Real React UI with an in-memory mock backend (`src/e2e/mockBackend.ts`, loaded only when `VITE_E2E=1`). **v1.3 Library + Reader:** migration from a seeded v1.2 workspace; Library sections, sorting, 64/42 px rows, excerpts on/off, extensions hidden with the filename in the tooltip and reader, Cards layout (copy, persistence); Library search in place (highlights, content matches, Escape), Open in new tab, recent searches, preview resize/hide/show and hidden below 1280 px; several Search tabs with independent state surviving a restart; Ctrl+B quick library and Esc keeping the reader's tab and scroll position; Keep library docked; Ctrl+1 / Ctrl+Shift+L; reading width (996/816 px/full, left-aligned) and serif; hover Copy → Copied; axe incl. contrast on Library, search, cards, reader and quick library in light and dark. Also covers: preview tabs; Ctrl+click and middle-click; close, reopen, cycle, pin, move; restore after reload; tab switcher; back/forward; copy from every surface with the correct mode and filename; drafts "saved locally" shown only after a confirmed write (and an error shown on simulated disk failure); restart recovery; dirty-close dialog; Copy saved vs Copy draft; conflict choices; Secret default; search highlighting, jump-to-line, state kept per tab; v1.0 list keys; axe accessibility (light and dark); narrow and wide layouts; redesign: Reading view for Markdown/plain text and Code view for code files, whitespace-preserving plain text with Monospace, byte-exact copy from Reading view (CRLF, tabs, trailing spaces), details closed by default and opened from Comments/History, search collapsing to an icon with crowded tabs and Ctrl+K from inside the editor, 32/26 px rows, axe incl. contrast in both themes (extra fixtures via `?extras=1`); 5,000-gist performance (virtualized list, no requests when switching between cached tabs) | Microsoft Edge (installed), Vite dev server |
-| **Native** (`e2e/native/native.spec.ts`) | The real WebView2 window of an isolated `e2e` build, driven over CDP. Covers: schema v2 on a fresh DB; one-click copy and Ctrl+Shift+C put **byte-identical** content on the **Windows clipboard** (SHA-256 compared); an unsaved draft survives `taskkill /F` and is recovered; tabs and pins restored after a restart; close-to-tray keeps the process alive | The `e2e` cargo feature: own data dir (`GISTDOCK_DATA_DIR`), fixture gists, in-memory tokens, unreachable GitHub endpoint, no registry or hotkey side effects. Never shipped. |
+| **Native** (`e2e/native/native.spec.ts`) | The real WebView2 window of an isolated `e2e` build, driven over CDP. Covers: schema v3 on a fresh DB; one-click copy and Ctrl+Shift+C put **byte-identical** content on the **Windows clipboard** (SHA-256 compared); an unsaved draft survives `taskkill /F` and is recovered; tabs and pins restored after a restart; close-to-tray keeps the process alive | The `e2e` cargo feature: own data dir (`GISTDOCK_DATA_DIR`), fixture gists, in-memory tokens, unreachable GitHub endpoint, no registry or hotkey side effects. Never shipped. |
 
 ## Migration and rollback
 

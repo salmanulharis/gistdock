@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.3 (8 December 2026, not released)
+
+Comment titles: a one-line title above each comment, so a long list of prompts and notes can be scanned at a glance. Titles are **local metadata on this PC only**: comments and gists on GitHub are never changed, and the comment's text, Copy, Edit and Reply work exactly as before.
+
+### Titles
+- **Built-in titles by default:** instant rules, with no model and no network. They are tuned for instruction-style prompts ("Conduct comprehensive research to identify the best trending topics for my newsletter…" → *Research Trending Topics for Newsletter*), Markdown and ALL-CAPS headings, setext headings, numbered and bulleted steps, links (repository names) and code (language and the call or file it uses). Generic headings such as *Overview* or *Context:* are skipped, and a heading that only appears after the opening prose is treated as a section, not the title.
+- **Optional local AI with Ollama:** *Settings → Comments → Generate titles with* lists the text models already installed in Ollama on this PC. GistDock never downloads, bundles or installs a model or service.
+  - **Local only:** requests go to `127.0.0.1` (a literal loopback address, never a host name), with no proxy and no redirects followed. Cloud models (`…-cloud`, or any model with a remote host) and embedding models are never listed or used, even if one is typed into the settings file.
+  - **Untrusted input:** the comment is sent as a delimited excerpt (first 600 characters) with an instruction to treat it as data. Replies are validated: one line of 2–9 words and at most 70 characters, with no links, markup or code characters, and no refusals. Anything else is discarded and the built-in title stays.
+  - **Light on the PC:** one comment at a time, using a quarter of the CPU threads (2–4), at most 24 output tokens, and the model is unloaded by Ollama 2 minutes after the last title.
+  - **Graceful fallback:** when Ollama is not running, is too slow (90 s), or the model was removed, the built-in title stays and GistDock waits 2 minutes before trying again. *Regenerate title* retries at once.
+- **Only for the open gist:** titles are made when that gist's Comments panel opens. Switching to another gist or closing the panel cancels pending generation, including a request already running.
+- **Cached:** each title is stored with a fingerprint of the comment's text and is reused until the comment is edited; deleted comments lose their titles.
+- **Your titles win:** *⋯ → Rename title…* (Enter saves, Esc cancels, empty returns to an automatic title). A renamed title is never replaced, even if the comment is edited later or a generated title arrives late. *⋯ → Regenerate title* returns to an automatic title.
+- **Quiet UI:** the title is one 14 px semibold line under the author row; its tooltip shows the full title and where it came from. No badges or spinners. *Settings → Comments → Comment titles* turns titles off completely.
+- **Search:** GistDock has no comment search (comments are loaded from GitHub when the panel opens and are not indexed), so titles are not searchable yet.
+
+### Database
+- Schema **v3** adds one table, `comment_titles` (per account; no existing table or column changes). The database is backed up to `gistdock.db.bak-v2` before the upgrade, and 1.2.2 can still open it ([details](docs/MIGRATION.md)).
+
 ## 1.2.2 (8 December 2026, not released)
 
 Synchronization fixes. The approved UI is unchanged; the only visible addition is a **Clear filters** link in the gist sidebar's existing "N of M gists" line.

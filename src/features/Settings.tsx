@@ -11,6 +11,7 @@ import {
   InfoIcon,
   KeyboardIcon,
   LogOutIcon,
+  MessageSquareIcon,
   MonitorIcon,
   MoonIcon,
   MousePointerClickIcon,
@@ -42,6 +43,7 @@ const SECTIONS = [
   { key: "appearance", label: "Appearance", icon: PaletteIcon },
   { key: "library", label: "Library", icon: LibraryBigIcon },
   { key: "reading", label: "Reading", icon: BookOpenIcon },
+  { key: "comments", label: "Comments", icon: MessageSquareIcon },
   { key: "code", label: "Code", icon: CodeIcon },
   { key: "behavior", label: "Behavior", icon: SlidersHorizontalIcon },
   { key: "copy", label: "Copy", icon: CopyIcon },
@@ -154,6 +156,60 @@ export function ShortcutRecorder({ value, onChange, global }: { value: string; o
     >
       {recording ? "Press keys… (Esc to cancel)" : <Kbd keys={value} />}
     </button>
+  );
+}
+
+/** Comment titles: built-in rules, or a model already installed in Ollama on this PC. */
+function CommentTitlesCard({ s, save }: { s: Settings; save: (p: Partial<Settings>) => void }) {
+  const useOllama = s.commentTitleProvider === "ollama";
+  const status = useQuery({ queryKey: ["ollamaStatus"], queryFn: api.ollamaStatus, enabled: s.commentTitles, staleTime: 30_000 });
+  const models = status.data?.models ?? [];
+  const value = useOllama && s.ollamaModel ? `ollama:${s.ollamaModel}` : "builtin";
+  const options = [
+    { value: "builtin", label: "Built-in (instant)" },
+    ...models.map((m) => ({ value: `ollama:${m.name}`, label: `${m.name}${m.parameterSize ? ` · ${m.parameterSize}` : ""}` })),
+  ];
+  if (value !== "builtin" && !models.some((m) => `ollama:${m.name}` === value)) options.push({ value, label: `${s.ollamaModel} (not available)` });
+
+  let note: string;
+  if (!useOllama) {
+    note = "Instant rules for prompts, headings, steps, links and code. Nothing is sent anywhere.";
+  } else if (status.isLoading) {
+    note = "Checking Ollama on this PC…";
+  } else if (!status.data?.running) {
+    note = "Ollama isn't running on this PC, so built-in titles are used until it is.";
+  } else if (!models.some((m) => m.name === s.ollamaModel)) {
+    note = "This model isn't installed in Ollama on this PC any more, so built-in titles are used.";
+  } else {
+    note = `Runs in Ollama ${status.data.version ?? ""} on this PC; comment text never leaves it. Only the open gist's comments are titled, one at a time.`;
+  }
+
+  return (
+    <Card title="Comments" id="comments">
+      <Row title="Comment titles" description="A short title above each comment. Titles are kept on this PC only; comments on GitHub are never changed.">
+        <Switch checked={s.commentTitles} onCheckedChange={(commentTitles) => save({ commentTitles })} />
+      </Row>
+      {s.commentTitles && (
+        <Row
+          title="Generate titles with"
+          description={
+            <>
+              {note}
+              {status.data?.running && models.length === 0 && " No local text models are installed in Ollama; GistDock never downloads models."}
+            </>
+          }
+        >
+          <Select
+            value={value}
+            onValueChange={(v) =>
+              save(v === "builtin" ? { commentTitleProvider: "builtin" } : { commentTitleProvider: "ollama", ollamaModel: v.slice("ollama:".length) })
+            }
+            options={options}
+            className="w-56"
+          />
+        </Row>
+      )}
+    </Card>
   );
 }
 
@@ -416,6 +472,8 @@ export function SettingsPage() {
               />
             </Row>
           </Card>
+
+          <CommentTitlesCard s={s} save={save} />
 
           <Card title="Code" id="code">
             <Row title="Code font" description="Fonts must be installed on this PC.">
