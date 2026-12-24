@@ -13,7 +13,7 @@ A modern, lightweight GitHub Gist manager for Windows 10 and 11. GistDock turns 
 
 **Security:** GitHub App tokens live in **Windows Credential Manager**. GitHub CLI tokens stay in memory only. Neither ever reaches the UI. The app is local-first, with no backend and no telemetry.
 
-**Status:** version 1.2.3 (local comment titles, on top of the 1.2.2 sync fixes and the approved 1.2.1 copy-first workspace) is approved by the owner, installed on Windows 11 and published as the private GitHub release [`v1.2.3`](https://github.com/salmanulharis/gistdock/releases/tag/v1.2.3) (the NSIS and MSI installers and `SHA256SUMS.txt`, uploaded separately). Earlier release: `v1.2.1`; see [CHANGELOG.md](CHANGELOG.md) and [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
+**Status:** released. Version 1.2.3 (local comment titles, on top of the 1.2.2 sync fixes and the 1.2.1 copy-first workspace) is in daily use on Windows 11 and published as GitHub release [`v1.2.3`](https://github.com/salmanulharis/gistdock/releases/tag/v1.2.3) with NSIS and MSI installers and `SHA256SUMS.txt`. The installers are unsigned. Earlier release: `v1.2.1`; see [CHANGELOG.md](CHANGELOG.md) and [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).
 
 **Docs:**
 - [CHANGELOG.md](CHANGELOG.md): what changed in 1.2.3, 1.2.2, 1.2.1 and 1.2.0
@@ -29,7 +29,7 @@ A modern, lightweight GitHub Gist manager for Windows 10 and 11. GistDock turns 
 
 ## Install
 
-Installers are not committed to this repository. Build them yourself (see [Development](#development)) or use a copy you already have.
+Installers are not committed to this repository. Download them from [Releases](https://github.com/salmanulharis/gistdock/releases) (check them against `SHA256SUMS.txt`) or build them yourself (see [Development](#development)).
 
 1. Run `GistDock_1.2.3_x64-setup.exe`. It's a per-user install and needs no admin rights. The MSI works too.
 2. Sign in, either way:
@@ -64,8 +64,8 @@ To build a client ID into the app: `$env:GISTDOCK_GITHUB_CLIENT_ID = "Iv23li..."
 | Artifact | Path |
 |---|---|
 | Executable | `src-tauri/target/release/gistdock.exe` |
-| NSIS installer (per-user) | `src-tauri/target/release/bundle/nsis/GistDock_1.2.1_x64-setup.exe` |
-| MSI installer | `src-tauri/target/release/bundle/msi/GistDock_1.2.1_x64_en-US.msi` |
+| NSIS installer (per-user) | `src-tauri/target/release/bundle/nsis/GistDock_1.2.3_x64-setup.exe` |
+| MSI installer | `src-tauri/target/release/bundle/msi/GistDock_1.2.3_x64_en-US.msi` |
 | v1.0.0 baseline (for rollback) | `baseline/v1.0.0/` (local only, not in Git: installers, exe, SHA-256 sums, data backups) |
 
 **What isn't in the repository:**
