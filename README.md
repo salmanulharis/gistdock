@@ -109,3 +109,7 @@ e2e/                     Playwright UI tests; e2e/native/ real-app tests
 - **Raw uses the full width.** On very wide windows a long paragraph in a prompt can run to about 200 characters per line (wrap can be turned off; Preview has width options).
 - **Installers are unsigned**, so Windows SmartScreen warns on first run.
 - **Not tested by hand:** real Windows display scaling at 125% and 150% (checked with WebView2's device scale factor), a Narrator screen-reader pass (automated axe scans pass), native notifications.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). Third-party dependencies keep their own licences (mostly MIT or Apache-2.0, with a few MPL-2.0 packages used unmodified).
